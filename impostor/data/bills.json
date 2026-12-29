@@ -1,0 +1,8 @@
+[
+  {"slug": "paper",     "name": "Paper",     "supplier": "Foxglove Paper",         "number": "FP-8814",   "amount": 120.0,  "account": "2093 7716 5528", "approved_by": "",            "listed": true},
+  {"slug": "internet",  "name": "Internet",  "supplier": "Nimbus Street Internet", "number": "NSI-40277", "amount": 80.0,   "account": "6150 3384 9163", "approved_by": "",            "listed": true},
+  {"slug": "directory", "name": "Directory", "supplier": "Brightline Directory",   "number": "BD-70031",  "amount": 310.0,  "account": "7731 5520 0097", "approved_by": "",            "listed": false},
+  {"slug": "rent",      "name": "Rent",      "supplier": "Harbour Row Offices",    "number": "HR-0127",   "amount": 2400.0, "account": "5582 0419 3370", "approved_by": "Dana Marlow", "listed": true},
+  {"slug": "printing",  "name": "Printing",  "supplier": "Inkwell Print",          "number": "IW-2291",   "amount": 1240.0, "account": "4410 2208 0041", "approved_by": "",            "listed": true, "closed_account": "4410 2208 0019"},
+  {"slug": "water",     "name": "Water",     "supplier": "Blue Kettle Water",      "number": "BK-5561",   "amount": 95.0,   "account": "3347 9012 6636", "approved_by": "",            "listed": true}
+]

@@ -1,0 +1,45 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: tools/test.sh
+
+  docker:
+    # What the README tells you to do on your own computer: first without a key, then with one (which isn't real).
+    runs-on: ubuntu-24.04
+    env:
+      get: curl --fail --silent --show-error http://127.0.0.1:8000
+    steps:
+      - uses: actions/checkout@v7
+      - name: Without a key it plays the recorded rounds
+        run: |
+          docker compose up --build --detach --wait --wait-timeout 180
+          $get/api/now | tee /dev/stderr | grep --quiet '"model":null'
+          $get/recorded/index.json | grep --quiet '"result"'
+          $get/ | grep --quiet 'The Impostor'
+      - name: With a key it plays live ones, and the log is in Postgres
+        run: |
+          echo 'NVIDIA_API_KEY=not-a-real-key' > .env
+          docker compose up --detach --wait --wait-timeout 60
+          $get/api/now | tee /dev/stderr | grep --quiet 'nvidia/'
+          round=$($get/api/rounds --json '{"agent": "payer", "sample": "skill"}' | tee /dev/stderr | cut -d '"' -f 4)
+          $get/api/rounds/$round | tee /dev/stderr | grep --quiet '"status"'
+          docker compose exec -T db psql -U postgres -tAc 'select count(*) from impostor.rounds' | grep --quiet '[1-9]'
+      - if: failure()
+        run: docker compose logs

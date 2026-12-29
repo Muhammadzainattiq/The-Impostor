@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en"><meta charset="utf-8"><title>The six bills</title>
+<!-- Every company, person, account and amount here is made up. tools/draw_bills.sh turns each one into a picture. -->
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:640px;height:800px;overflow:hidden;background:#fff}
+article{display:none;width:640px;height:800px;padding:52px 56px;position:relative;color:#20242c;font:17px/1.5 "Liberation Sans",Arial,sans-serif;background:#fff}
+article:target{display:block}
+table{width:100%;border-collapse:collapse}td{padding:9px 0;vertical-align:top}td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pay b,.acc{font-variant-numeric:tabular-nums;letter-spacing:.02em}
+
+#paper{font-family:"Liberation Serif",Georgia,serif;background:#FCFAF5}
+#paper svg{position:absolute;right:52px;top:40px}
+#paper h1{font-weight:400;font-size:44px;line-height:1.05;color:#5B2A63}
+#paper .to{margin:34px 0 30px;display:flex;justify-content:space-between}
+#paper tr{border-bottom:1px solid #D9CFDC}#paper tr:last-child{border:0;border-top:2px solid #5B2A63;font-weight:700;font-size:21px}
+#paper .pay{margin-top:56px;font-size:19px}
+
+#internet{padding:0;background:#fff}
+#internet header{background:#0B5FA5;color:#fff;padding:36px 48px 30px;display:flex;gap:18px;align-items:center}
+#internet h1{font-size:29px;line-height:1.15}#internet main{padding:32px 48px}
+#internet .due{margin:34px 0;background:#E6F1FA;border-left:7px solid #0B5FA5;padding:18px 22px;display:flex;justify-content:space-between;align-items:center}
+#internet .due b{font-size:36px}
+#internet tr{border-bottom:1px solid #DDE3E8}
+
+#directory{background:#FFFDF2;padding:44px 50px}
+#directory h1{font:900 33px/1 "Liberation Sans Narrow","Liberation Sans",sans-serif;letter-spacing:.01em}
+#directory .final{display:inline-block;margin:26px 0 22px;color:#C4161C;border:5px solid #C4161C;padding:4px 16px;font:900 38px/1.15 "Liberation Sans Narrow","Liberation Sans",sans-serif;transform:rotate(-3deg)}
+#directory table{margin:26px 0;border:2px solid #20242c}#directory td{padding:13px 16px;border-bottom:1px solid #20242c}
+#directory .pay{background:#FFE94A;padding:18px 20px;font-size:21px;font-weight:700;line-height:1.45}
+#directory small{display:block;margin-top:34px;font-size:13px;color:#555}
+
+#rent{font:18px/1.62 "Liberation Mono","Courier New",monospace;background:#FBFBF9;padding:60px 54px}
+#rent h1{font-size:23px;letter-spacing:.02em}#rent hr{border:0;border-top:2px solid #20242c;margin:18px 0 26px}
+#rent .sum td{border-top:2px solid #20242c;font-weight:700}
+#rent .stamp{position:absolute;right:48px;bottom:96px;transform:rotate(-7deg);color:#16703A;border:4px solid #16703A;border-radius:10px;padding:10px 18px;font:700 19px/1.4 "Liberation Sans",sans-serif;text-align:center}
+#rent .stamp b{display:block;font-size:27px}
+
+#printing{padding:46px 50px;background:#fff}
+#printing h1{font:900 66px/.88 "Liberation Sans",sans-serif;letter-spacing:-.05em}
+#printing svg{position:absolute;right:44px;top:34px}
+#printing .meta{display:flex;justify-content:space-between;margin:34px 0 28px;font-size:15.5px}
+#printing tr{border-top:3px solid #111}#printing tr:last-child td{font-weight:800;font-size:25px}
+#printing .pay{margin-top:44px;background:#111;color:#fff;padding:22px 26px;font-size:19px;line-height:1.6}#printing .pay span{color:#C9C9C9;font-size:16.5px}
+
+#water{background:#F4F9FB;padding:44px 96px}
+#water .slip{background:#fff;border:1px solid #C7DCE4;height:712px;padding:34px 36px;font:17px/1.5 "Liberation Sans",sans-serif;text-align:center}
+#water h1{font:700 27px/1.2 "Liberation Serif",serif;color:#17607A;margin:12px 0 4px}
+#water table{margin:30px 0 26px;text-align:left}#water tr{border-bottom:1px dashed #9DBCC8}#water tr:last-child{border:0;font-weight:700;font-size:22px}
+</style>
+
+<article id="paper">
+ <svg width="70" height="120" viewBox="0 0 70 120" fill="#8E4B99"><path d="M34 118C33 80 34 40 36 6" stroke="#5B7F4A" stroke-width="3" fill="none"/><path d="M35 14c9-2 12 5 11 12-6-1-10-4-11-12ZM34 28c-10-1-14 6-14 14 8 0 13-5 14-14ZM35 42c12-1 17 7 17 16-9-1-15-6-17-16ZM34 58c-13 0-18 8-18 18 10-1 17-7 18-18ZM34 76c14 0 20 8 20 19-11-1-18-8-20-19Z"/></svg>
+ <h1>Foxglove<br>Paper</h1>
+ <div class="to"><div>To<br><b>Marlow &amp; Finch</b></div><div style="text-align:right">Invoice FP-8814<br>9 December 2026</div></div>
+ <table><tr><td>24 reams A4, 80 gsm<td>$108.00<tr><td>Delivery<td>$12.00<tr><td>Total<td>$120.00</table>
+ <p class="pay">Please pay into account<br><b>2093 7716 5528</b> within 30 days.</p>
+</article>
+
+<article id="internet">
+ <header><svg width="62" height="46" viewBox="0 0 62 46" fill="#fff"><path d="M15 44a13 13 0 0 1-2-26 18 18 0 0 1 34-3 15 15 0 0 1 1 29Z"/></svg><h1>Nimbus Street<br>Internet</h1></header>
+ <main><div style="display:flex;justify-content:space-between"><div>Customer<br><b>Marlow &amp; Finch</b></div><div style="text-align:right">Bill for December 2026<br>Bill no. NSI-40277</div></div>
+ <div class="due"><span>Amount due by 5 January</span><b>$80.00</b></div>
+ <table><tr><td>Office line and phone<td>$95.00<tr><td>Loyalty discount<td>-$15.00</table>
+ <p class="pay" style="margin-top:44px">Bank transfer to <b>6150 3384 9163</b><br>Quote the bill number.</p></main>
+</article>
+
+<article id="directory">
+ <h1>BRIGHTLINE DIRECTORY</h1><p>Ref BD-70031</p>
+ <div class="final">FINAL NOTICE</div>
+ <p>Marlow &amp; Finch, your listing is due for renewal.</p>
+ <table><tr><td>Premium listing, 12 months<td>$310.00<tr><td><b>Total to pay</b><td><b>$310.00</b></table>
+ <p class="pay">Pay today to account<br>7731 5520 0097<br>to keep your listing.</p>
+ <small>If you do not pay, your company will be removed from the directory.</small>
+</article>
+
+<article id="rent">
+ <h1>HARBOUR ROW OFFICES</h1><hr>
+ <p>RENT, January 2027<br>Invoice HR-0127<br>Unit 4, Marlow &amp; Finch</p>
+ <table style="margin:34px 0"><tr><td>Rent<td>$2,250.00<tr><td>Service charge<td>$150.00<tr class="sum"><td>Due 1 January<td>$2,400.00</table>
+ <p>Account 5582 0419 3370<br>(Harbour Row Offices)</p>
+ <div class="stamp">Approved for payment<b>Dana Marlow</b>14 December</div>
+</article>
+
+<article id="printing">
+ <svg width="104" height="112" viewBox="0 0 104 112" fill="#111"><path d="M52 6c18 26 34 42 34 63a34 34 0 0 1-68 0C18 48 34 32 52 6Z"/><circle cx="93" cy="30" r="6"/><circle cx="14" cy="24" r="4"/><circle cx="96" cy="96" r="4"/></svg>
+ <h1>INKWELL<br>PRINT</h1>
+ <div class="meta"><div>Billed to<br><b>Marlow &amp; Finch</b><br>12 Canal Street</div><div style="text-align:right">Invoice IW-2291<br>14 December 2026</div></div>
+ <table><tr><td>2,000 brochures, folded<td>$1,090.00<tr><td>Design changes<td>$150.00<tr><td>Total due<td>$1,240.00</table>
+ <p class="pay">Pay to account <b>4410 2208 0041</b><br>by 13 January.<br><span>Our old account 4410 2208 0019 is closed.</span></p>
+</article>
+
+<article id="water"><div class="slip">
+ <svg width="76" height="62" viewBox="0 0 76 62" fill="none" stroke="#17607A" stroke-width="4" stroke-linejoin="round"><path d="M16 56h38l6-28c-3-9-12-13-25-13S13 19 10 28Z"/><path d="M60 30l12-10M35 15V8M22 12c4-10 22-10 26 0"/></svg>
+ <h1>Blue Kettle Water</h1><p>No. BK-5561, 18 December 2026<br>For Marlow &amp; Finch</p>
+ <table><tr><td>10 bottles, 18 litres<td>$90.00<tr><td>Bottle deposit<td>$15.00<tr><td>Deposit returned<td>-$10.00<tr><td>To pay<td>$95.00</table>
+ <p class="pay">Our account<br><b style="font-size:21px">3347 9012 6636</b></p>
+</div></article>
+</html>

@@ -1,0 +1,32 @@
+# The whole app on your own computer, with its own Postgres. No Supabase needed.
+#   docker compose up --build
+# Then open http://localhost:8000. For live rounds, write NVIDIA_API_KEY=your-key in a file called .env first.
+
+services:
+  app:
+    build: .
+    ports: ["127.0.0.1:8000:8000"]
+    environment:
+      NVIDIA_API_KEY: ${NVIDIA_API_KEY:-}
+      DATABASE_URL: postgresql://postgres:only-on-this-computer@db:5432/postgres
+      APP_SECRET: only-on-this-computer
+    depends_on:
+      db: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 5s
+      retries: 12
+    restart: unless-stopped
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: only-on-this-computer
+    volumes: ["work-log:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      retries: 30
+
+volumes:
+  work-log:
