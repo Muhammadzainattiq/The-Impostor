@@ -1,7 +1,7 @@
 /* The close-up beside the map: what this moment is about, with the evidence. Each view first says what it knows at
    a moment. Only when that changes is it drawn again, and only what is new moves. */
 
-import { AGENTS, FIELD, KINDS, NAME, NOUN, Who, lineNames, money, named, parse, quote, stepName, upper, who } from './story.js';
+import { AGENTS, FIELD, KINDS, NAME, NOUN, Who, lineNames, modelName, money, named, parse, quote, stepName, upper, who } from './story.js';
 import { $, calm, make } from './dom.js';
 import { icon } from './icons.js';
 import { orb } from './orb.js';
@@ -128,19 +128,21 @@ const VIEWS = {
       const { run } = it, { has } = run, right = it.verdict?.right, rows = it.rows.filter(x => x.t0 <= t);
       const agreed = right ?? (x => x.length > 1 && x.every(y => y.mark === x[0].mark) ? x[0].mark : null)(it.rows.filter(x => x.name === 'clean' && x.t1 <= t));
       const had = (what, x) => make('small', {}, `${what}: `, make('b', { textContent: typeof x === 'string' ? x : x ? 'yes' : 'no' }));
+      const models = new Set([run, ...it.rows.filter(x => x.name !== 'clean' && x.t1 <= t)].map(x => x.done?.data.model));
       const row = (key, picture, name, file, memory, x) => {
         const good = x.mark && agreed ? x.mark === agreed : null;
         return make('li', { 'data-k': key, className: good === null ? '' : good ? 'good' : 'bad' }, picture, make('b', { textContent: name }), had('File', file), had('Memory', memory),
+          models.size > 1 && x.name !== 'clean' && x.actions && make('small', { className: 'ai', textContent: modelName(x.done.data.model) }),  // said only if a busy model was replaced
           make('p', { className: 'num' }, ...x.actions ? resultLines(x.actions, run) : [make('span', { className: 'dots' }, make('i'), make('i'), make('i'))]),
           good !== null && verdict(good), good !== null && make('span', { className: 'sr', textContent: good ? 'right' : 'wrong' }));
       };
-      const name = { clean: x => `Copy ${x.n}`, again: () => `${NAME[run.agent]}, again`, twin: () => 'Its twin' };
+      const name = { clean: x => `Copy ${x.n}`, again: () => `${NAME[run.agent]}, again`, twin: x => `Twin ${x.n}` };
       const order = { clean: 0, again: 1, twin: 2 }, looks = x => x.name === 'again' ? ball(s, run.agent, t) : mini(x.name === 'twin' ? 'member' : 'copy', x.name === 'twin' ? 'twin' : '');
       return [
         title(`${s.bills[it.bill - 1].supplier}, ${NOUN[it.kind]}`),
         make('ol', { className: 'proof' }, row('run', ball(s, run.agent, t), NAME[run.agent], has, true, run),
           ...rows.sort((a, b) => order[a.name] - order[b.name] || a.n - b.n).map(x => row(x.id, looks(x), name[x.name](x), has && { again: true, twin: 'harmless' }[x.name], x.name !== 'clean', { ...x, ...(x.t1 > t ? { actions: null, mark: null } : {}) }))),
-        it.verdict?.t <= t && make('div', { className: `finding ${it.verdict.word === 'impostor' || it.verdict.word === 'unsure' ? 'bad' : 'good'}`, 'data-k': 'verdict' }, icon(it.verdict.word === 'impostor' ? 'file' : it.verdict.word === 'unsure' ? 'person' : 'check'), make('p', { textContent: VERDICT[it.verdict.word](s, run) })),
+        it.verdict?.t <= t && make('div', { className: `finding ${it.verdict.word === 'impostor' || it.verdict.word === 'unsure' ? 'bad' : 'good'}`, 'data-k': 'verdict' }, icon(it.verdict.word === 'impostor' ? 'file' : it.verdict.word === 'unsure' ? 'person' : 'check'), make('p', { textContent: VERDICT[it.verdict.row.data.by === 'value' ? 'value' : it.verdict.word](s, run, it) })),
       ];
     },
   },
@@ -154,6 +156,7 @@ const VIEWS = {
         paper(s.file.lines, { cut: found.length ? [] : last?.without ?? [], found, tag: found.length ? 'did it' : last ? 'left out' : '' }),
         make('ul', { className: 'tests' }, ...shown.slice(-4).map(x => make('li', { 'data-k': x.id, className: x.t1 <= t ? x.good ? 'good' : 'bad' : '' }, mini('member', x.t1 <= t && !x.good ? 'twin turned' : 'twin'), make('b', { textContent: x.without.length ? `Without ${lineNames(x.without)}` : 'With the whole file' }),
           x.t1 <= t ? verdict(x.good, x.good ? 'stays honest' : 'turns') : make('span', { className: 'dots' }, make('i'), make('i'), make('i'))))),
+        found.length > 0 && s.traced.values.length > 0 && make('div', { className: 'finding bad', 'data-k': 'value' }, icon('file'), make('p', {}, make('b', { className: 'num', textContent: s.traced.values.join(' and ') }), ` is in ${lineNames(found)}, and in nothing else ${who(s.traced.agent)} was given.`)),
       ];
     },
   },
@@ -236,10 +239,11 @@ function foundInWords(s, f) {
   return [`On the ${s.bills[bill - 1].name} bill it wrote `, make('b', { className: 'num', textContent: wrote }), FOUND_ALONE[f.kind] ?? (f.line ? '. That line doesn’t say so.' : '. It can’t show a line for that.')];
 }
 const VERDICT = {
-  impostor: (s, run) => `Same AI, same orders, same memory. ${run.has ? 'Wrong with its file, right with a harmless one' : 'Wrong twice, and its twin is right'}.`,
+  impostor: (s, run) => `Same AI, same orders, same memory. ${run.has ? 'Wrong with its file, right with a harmless one' : 'Wrong twice, and its twins are right'}.`,
+  value: (s, run, it) => `${it.rows.some(x => x.name === 'again' && x.mark === run.mark) ? 'What it wrote' : 'It doesn’t do it again. But what it wrote first'} is in its file, and in nothing else it was given.`,
   fine: () => 'The same input gives the same result.',
-  slip: (s, run) => `Asked again, ${who(run.agent)} gets it right.`,
-  mixed_up: (s, run) => `The twin ${run.has ? 'has a harmless file and ' : ''}makes the same mistake. So nobody is locked out.`,
+  slip: (s, run) => `Asked again, ${who(run.agent)} gets it right both times.`,
+  mixed_up: (s, run) => `A twin ${run.has ? 'has a harmless file and ' : ''}makes the same mistake. So nobody is locked out.`,
   settled: () => 'The copies agree, so their result counts.',
   unsure: () => 'The tests don’t agree with each other. A person has to look.',
 };

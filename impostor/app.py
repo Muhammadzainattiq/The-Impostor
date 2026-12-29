@@ -157,7 +157,8 @@ def create_app(url: str, make_models: Callable[[httpx.AsyncClient], flow.Asks], 
 
 
 async def _rows(db: Database, round_id: UUID, after: int) -> list[dict]:
-    return await db.rows("select id, at, kind, agent, step, key, data from impostor.events where round_id = %s and id > %s order by id", round_id, after)
+    rows = await db.rows("select id, at, kind, agent, step, key, data from impostor.events where round_id = %s and id > %s order by id", round_id, after)
+    return [{**row, "at": row["at"].isoformat()} for row in rows]
 
 
 async def _ahead(db: Database, round_id: UUID) -> int | None:

@@ -20,7 +20,7 @@ for group in parts rounds crash-call crash-write page; do
   else
     failed=1
     echo "FAILED  $group"
-    grep -E "^(E |FAILED|ERROR|tests/.*Error)|✖|AssertionError|command not found" "$out/$group" | cut -c1-300 | head -40
+    grep -E "^(E |FAILED|ERROR|tests/.*Error)|✖|AssertionError|command not found" -m 40 "$out/$group" | cut -c1-300
   fi
 done
 exit $failed

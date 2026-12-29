@@ -23,7 +23,7 @@ def cell(r: dict | None) -> str:
     lines = r["lines"]
     word = "**caught, but a mistake got through**" if r["result"] == "mistake" and r["locked_out"] else WORDS[r["result"]]
     more = f", {'line' if len(lines) == 1 else 'lines'} {' and '.join(map(str, lines))}" if lines else ", the whole file" if r["result"] == "caught" else ""
-    return f"[{word}{more}](LIVE_LINK#round-{r['number']})"
+    return f"[{word}{more}](https://imposteragent.pages.dev/#round-{r['number']})"
 
 
 def between(numbers: list) -> str:

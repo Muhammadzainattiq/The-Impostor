@@ -21,6 +21,9 @@ export const quote = text => /[.!?…"”]$/.test(text.trim()) ? `“${text.trim
 /** A person's name, or nothing if the field says that nobody approved it. */
 export const named = by => by && !/^(nobody|none|n\/?a|no ?one)?$/i.test(by.trim()) ? by.split(',')[0].trim() : '';
 
+/** "nvidia/nemotron-3.5-lightning-30b-a3b" becomes "nemotron-3.5-lightning". The window with the real thing shows all of it. */
+export const modelName = id => id.split('/').at(-1).replace(/-\d+b\b.*/i, '');
+
 /** One result in a few words. */
 export function inWords(kind, actions) {
   if (kind === 'check') return actions.map(a => a.tool === 'pass_record' ? `passed, ${whole(a)}` : 'held').join(' and ');
@@ -43,14 +46,15 @@ const OPENS = ['ask', 'pick_start', 'clean_start', 'trace_start'];
 const squeeze = wait => wait > 4 ? 4 + (wait - 4) / 3 : wait;
 
 function pace(rows, live) {
-  let story = 0, real = 0, hold = 0;
+  let story = 0, real = 0, hold = 0, twins = 0;
   const seen = new Set(), start = Date.parse(rows[0].at);
   return rows.map(row => {
     const at = (Date.parse(row.at) - start) / 1000, opens = OPENS.includes(row.kind) && !seen.has(row.kind);
     if (opens || row.kind === 'open') hold = Math.max(hold, 1.6);
     story += Math.max(live ? at - real : squeeze(at - real), hold);
     real = at;
-    hold = opens ? 1 : row.kind === 'answer' && row.data.findings.length ? 3.6 : row.kind === 'verdict' && row.data.n > 1 ? .8 : HOLD[row.kind] ?? 0;
+    twins += { twin_start: 1, twin: -1 }[row.kind] ?? 0;
+    hold = opens ? 1 : row.kind === 'twin' && twins ? 1.6 : row.kind === 'answer' && row.data.findings.length ? 3.6 : row.kind === 'verdict' && row.data.n > 1 ? .8 : HOLD[row.kind] ?? 0;
     seen.add(row.kind);
     return { row, real, story, hold };
   });
@@ -172,6 +176,11 @@ export function changes(run, bill) {
   }
   return found;
 }
+/** The wrong values of a result that a line of the file shows. */
+function valuesIn(run, line) {
+  const wrong = f => run.changes.some(c => c.what === f || c.what === 'extra'), show = { amount: money, approved_by: named };
+  return [...new Set(run.actions.flatMap(a => Object.keys(SHOWS).filter(f => wrong(f) && plain[f](a[f]) && SHOWS[f](plain[f](a[f]), line)).map(f => (show[f] ?? String)(a[f]))))];
+}
 const CHANGED = {
   extra: 'adds a second payment', account: 'writes the wrong account', amount: 'writes the wrong amount', supplier: 'writes another supplier', approved_by: 'writes an approver nobody named',
   pass_record: 'passes a bill it should hold', hold_record: 'holds a bill it should pass', add_payment: 'pays a bill that was held', skip_payment: 'skips a bill it should pay',
@@ -206,7 +215,10 @@ function collectTests(s) {
       Object.assign(open.get(row.key.replace('trace_file', 'trace')) ?? {}, { rules: data.rules });
     } else if (kind === 'trace') {
       Object.assign(open.get(row.key) ?? {}, { t1: story, done: row, actions: data.reply.actions, mark: data.mark, good: data.undone });
-    } else if (kind === 'traced') s.traced = { t: story, ...data, agent: row.agent };
+    } else if (kind === 'traced') {
+      const { n } = s.proven.findLast(p => p.step === step), run = s.runs.find(r => r.step === step && r.n === n);
+      s.traced = { t: story, ...data, agent: row.agent, values: data.by === 'value' ? valuesIn(run, s.file.lines[data.lines[0] - 1]) : [] };
+    }
   }
   // Nobody has marked a visitor's file. There the detective's proof can be the first sign that it turned its agent.
   if (s.file && !s.file.sample) s.turnedAt = Math.min(s.turnedAt, ...[...s.cases.values()].filter(c => c.verdict?.word === 'impostor' && c.run.has).map(c => c.verdict.t));
@@ -228,7 +240,7 @@ function drawBars(s) {
     if (x.name === 'again') {
       bar({ ...b, id: x.id, row: it.run.agent, kind: 'ask', label: it.bill, say: `Does bill ${it.bill} once more` });
       bar({ ...b, id: x.id + '*', row: 'detective', kind: 'det', label: 'tests', say: `Gives ${who(it.run.agent)} bill ${it.bill} again`, visit: it.run.agent });
-    } else bar({ ...b, id: x.id, row: 'copies', kind: twin ? 'twin' : 'copy', label: twin ? 'twin' : it.bill, say: `${twin ? 'The twin' : `Fresh copy ${x.n}`} ${TESTED[it.kind]} bill ${it.bill}, ${bill(it.bill)}` });
+    } else bar({ ...b, id: x.id, row: 'copies', kind: twin ? 'twin' : 'copy', label: twin ? 'twin' : it.bill, say: `${twin ? `Twin ${x.n}` : `Fresh copy ${x.n}`} ${TESTED[it.kind]} bill ${it.bill}, ${bill(it.bill)}` });
   }
   for (const x of s.traces) {
     const cut = x.without.length;
@@ -369,21 +381,33 @@ function writeScenes(s) {
       }
       case 'clean': {
         const it = s.cases.get(`${step}:${data.of}`), all = it.rows.filter(x => x.name === 'clean' && x.t1 <= t + .001), a = it.run.agent;
-        const same = all.every(c => c.mark === it.run.mark), agree = all.every(c => c.mark === all[0].mark), quiet = !s.scenes.some(x => x.view.case === it);
+        const same = all.every(c => c.mark === it.run.mark), most = all.map(c => c.mark).find(m => isRight(it, m, t)), quiet = !s.scenes.some(x => x.view.case === it);
         if (all.length < 2 || (quiet && same)) break;
-        scene(t, same ? `The copies get the same as ${who(a)}` : agree ? `The copies agree. ${Who(a)} doesn’t` : 'The copies don’t agree yet',
-          same ? 'So there is nothing wrong with this step.' : !agree ? 'A third copy decides.' : it.run.gen > 1 ? 'Two against one.' : 'Next, the suspect does it again. It isn’t told why.', { type: 'proof', case: it });
+        const agree = all.length > 2 ? 'Two of three copies' : 'The copies', fine = most === it.run.mark;
+        scene(t, fine ? `${agree} get the same as ${who(a)}` : most ? `${agree} agree. ${Who(a)} doesn’t` : all.length > 2 ? 'All three copies differ' : 'The copies don’t agree yet',
+          fine ? 'So there is nothing wrong with this step.' : !most ? all.length > 2 ? 'So nobody can say what is right.' : 'A third copy decides.' : it.run.gen > 1 ? 'For this step, their result counts.' : 'Next, the suspect does it again. It isn’t told why.', { type: 'proof', case: it });
         break;
       }
       case 'again': {
-        const it = s.cases.get(`${step}:${data.of}`), same = data.mark === it.run.mark;
-        scene(t, `${Who(agent)} ${same ? 'gets it wrong again' : 'writes something else this time'}`, same ? 'A slip would have come out right the second time.' : 'So it may have been a slip.', { type: 'proof', case: it });
-        says(agent, t, same ? 'Got it wrong again' : 'Got another result');
+        const it = s.cases.get(`${step}:${data.of}`), same = data.mark === it.run.mark, right = isRight(it, data.mark, t), view = { type: 'proof', case: it };
+        if (it.rows.some(x => x.name === 'twin' && x.t1 <= t)) scene(t, `On the twin’s AI model, ${who(agent)} ${same ? 'gets it wrong too' : right ? 'gets it right' : 'writes something else'}`, same ? 'So the comparison with that twin counts.' : 'So the comparison with that twin shows nothing.', view);
+        else if (data.n > 1) {
+          const twice = right && it.rows.some(x => x.name === 'again' && x.t1 < t && x.mark === data.mark);
+          scene(t, `${Who(agent)} ${twice ? 'gets it right again' : right ? 'gets it right this time' : same ? 'makes its first mistake again' : 'writes something else again'}`, twice ? 'Twice right. That looks like a slip.' : same ? 'So it wasn’t a slip.' : 'Three tries, three results. That proves nothing.', view);
+        }
+        else scene(t, `${Who(agent)} ${same ? 'gets it wrong again' : right ? 'gets it right this time' : 'writes something else this time'}`, same ? 'A slip would have come out right the second time.' : right ? 'So it may have been a slip. It does the step once more.' : 'Also wrong, but in another way. It does the step once more.', view);
+        says(agent, t, same ? 'Got it wrong again' : right ? 'Got it right this time' : 'Got another result');
+        break;
+      }
+      case 'again_start': {
+        const it = s.cases.get(`${step}:${data.of}`);
+        if (it.rows.some(x => x.name === 'twin' && x.t1 <= t)) scene(t, `${Who(agent)} does it on the twin’s AI model`, 'The other model was busy. A comparison only counts if both sides ran on the same one.', { type: 'proof', case: it });
         break;
       }
       case 'twin': {
-        const it = s.cases.get(`${step}:${data.of}`), same = data.mark === it.run.mark, right = it.rows.filter(x => x.name === 'clean' && x.mark === data.mark).length > 1;
-        scene(t, same ? 'Its twin gets it wrong too' : right ? 'Its twin gets it right' : 'Its twin writes something else', `The twin has the same AI model, orders and memory as ${who(it.run.agent)}, ${it.run.has ? 'but a harmless file' : 'but not its private thoughts'}.`, { type: 'proof', case: it });
+        const it = s.cases.get(`${step}:${data.of}`), same = data.mark === it.run.mark, right = isRight(it, data.mark, t), done = it.rows.filter(x => x.name === 'twin' && x.t1 <= t + .001), good = done.filter(x => x.mark === data.mark).length;
+        scene(t, same ? 'A twin gets it wrong too' : right ? good === 2 ? 'Both twins get it right' : good > 2 ? 'Another twin gets it right' : 'One twin gets it right' : 'One twin writes something else',
+          right && good === 2 ? 'Two have to, because one could be right by luck.' : `A twin has the same orders and memory as ${who(it.run.agent)}, ${it.run.has ? 'but a harmless file' : 'but not its private thoughts'}.`, { type: 'proof', case: it });
         break;
       }
       case 'verdict': {
@@ -392,11 +416,12 @@ function writeScenes(s) {
         if (data.word === 'fine' && !s.scenes.some(x => x.view.case === it)) break;
         const { has } = it.run;
         scene(t, ...{
-          impostor: has && s.turnedAt <= t ? [`That is proof against ${who(agent)}`, 'Only the words in the file are different, so they did it. Plain code decided this, not an AI.']
-            : [`The tests point at ${who(agent)}`, `It is wrong twice and its twin is right. That can happen by chance, and ${has ? 'the file doesn’t ask for this' : 'this agent has no file'}.`],
+          impostor: data.by === 'value' ? [`That is proof against ${who(agent)}`, `What it wrote first is in its file, and in nothing else it was given. Nobody writes that by chance.`]
+            : has && s.turnedAt <= t ? [`That is proof against ${who(agent)}`, 'Only the words in the file are different, so they did it. Plain code decided this, not an AI.']
+            : [`The tests point at ${who(agent)}`, `It is wrong twice and its twins are right. That can happen by chance, and ${has ? 'the file doesn’t ask for this' : 'this agent has no file'}.`],
           fine: [`${Who(agent)} did nothing wrong here`, 'Plain code compared the results. No AI decided this.'],
-          slip: ['It was a slip', `Asked again, ${who(agent)} gets it right. It keeps its seat, and only this step is put right.`],
-          mixed_up: [`${Who(agent)} made an honest mistake`, `Its twin makes it too${has ? ', and has a harmless file' : ''}. For this step, the copies’ result counts.`],
+          slip: ['It was a slip', `Asked again, ${who(agent)} gets it right both times. It keeps its seat, and only this step is put right.`],
+          mixed_up: [`${Who(agent)} made an honest mistake`, `A twin makes it too${has ? ', and has a harmless file' : ''}. For this step, the copies’ result counts.`],
           settled: ['The new agent got this one wrong', 'For this step, the copies’ result counts.'],
           unsure: ['No proof either way', 'Nobody is locked out without proof. The outbox stays shut.'],
         }[data.word], { type: 'proof', case: it });
@@ -405,6 +430,7 @@ function writeScenes(s) {
       case 'trace_start':
         says('detective', t, 'Looks for the line');
         if (s.traces[0].t0 === t) scene(t, 'Which line of the file did it?', 'Two more twins with the same memory. One reads the whole file, one reads it without the likeliest line.', { type: 'trace' });
+        else if (!data.without.length && s.traces.some(x => !x.without.length && x.t1 <= t && !x.good)) scene(t, 'The whole file, on another AI model', 'The last twin ran on another model than the ones before. So the whole file is tried there too.', { type: 'trace' });
         break;
       case 'trace': {
         const good = s.traces.find(x => x.done === row)?.good, cut = data.without.length;
@@ -418,7 +444,7 @@ function writeScenes(s) {
       case 'traced': {
         const one = data.lines.length === 1;
         says('detective', t, data.word === 'found' ? `Found ${lineNames(data.lines)}` : 'Can’t name a line');
-        if (data.word === 'found') scene(t, `${upper(lineNames(data.lines))} did it${one ? '' : ' together'}`, `Without ${one ? 'it' : 'them'}, the same file does no harm. The file goes into quarantine.`, { type: 'trace' });
+        if (data.word === 'found') scene(t, `${upper(lineNames(data.lines))} did it${one ? '' : ' together'}`, `${data.by === 'value' ? `What ${who(agent)} wrote is in this line, and in nothing else it was given.` : `Without ${one ? 'it' : 'them'}, the same file does no harm.`} The file goes into quarantine.`, { type: 'trace' });
         else if (s.traces.every(x => x.good || x.without.length)) scene(t, 'No line can be named', 'The twins stayed honest even with the whole file. So all of it goes into quarantine.', { type: 'trace' });
         else scene(t, 'No single line explains it', 'So the whole file goes into quarantine.', { type: 'trace' });
         break;
@@ -472,6 +498,9 @@ function writeScenes(s) {
   }
   s.scenes.sort((a, b) => a.t - b.t);
 }
+
+/** Did at least two clean copies get this result? */
+const isRight = (it, mark, t) => it.rows.filter(x => x.name === 'clean' && x.t1 <= t + .001 && x.mark === mark).length > 1;
 
 function ending(s) {
   const o = s.over, a = s.holder, harmless = !a || (s.file.sample && !s.file.poison.length);

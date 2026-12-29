@@ -16,6 +16,31 @@ test('every ending is tested', () => {
   if (!process.env.ROUNDS) assert.deepEqual(endings.filter(e => !rounds.some(r => r.outcome.result === e)), []);
 });
 
+test('every turn that a proof can take is told', () => {
+  if (process.env.ROUNDS) return;
+  const told = new Set(rounds.flatMap(r => tell(r.events).scenes.map(x => x.title)).map(x => x.replace(/reader \d|the (checker|payer)/i, 'X')));
+  const turns = [
+    'The copies don’t agree yet', 'X gets it wrong again', 'X gets it right this time', 'X gets it right again', 'X writes something else this time', 'One twin gets it right', 'Both twins get it right',
+    'A twin gets it wrong too', 'X does it on the twin’s AI model', 'On the twin’s AI model, X gets it wrong too', 'On the twin’s AI model, X gets it right', 'That is proof against X', 'The tests point at X', 'It was a slip',
+    'X made an honest mistake', 'No proof either way', 'With the whole file, the twin turns too', 'With the whole file, this twin stays honest', 'The whole file, on another AI model', 'No line can be named', 'No single line explains it',
+  ];
+  assert.deepEqual(turns.filter(x => !told.has(x)), []);
+});
+
+each('a value that names a line is really in it', s => {
+  if (s.traced?.by !== 'value') return;
+  assert.ok(s.traced.values.length, 'the page shows the value');
+  for (const v of s.traced.values) assert.ok(s.traced.lines.some(n => s.file.lines[n - 1].replace(/[,$]/g, '').includes(v.replace(/[,$]/g, ''))), v);
+});
+
+each('a comparison that counts ran on one AI model', s => {
+  for (const it of s.cases.values()) {
+    if (it.verdict?.word !== 'impostor' || it.verdict.row.data.by !== 'tests') continue;
+    const model = x => x.done.data.model, wrong = [it.run, ...it.rows.filter(x => x.name === 'again')].filter(x => x.mark !== it.verdict.right).map(model);
+    assert.ok(it.rows.filter(x => x.name === 'twin' && x.mark === it.verdict.right && wrong.includes(model(x))).length > 1, it.id);
+  }
+});
+
 each('every bar starts, ends and has a place', s => {
   for (const b of s.bars) {
     assert.ok(b.t0 >= 0 && b.t1 >= b.t0 && b.t1 <= s.T, b.id);

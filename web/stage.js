@@ -67,7 +67,7 @@ export function useStage(story) {
     let one = gone.get(b.id);
     if (!one) {
       const ball = orb('copy');
-      one = { ball, el: make('div', { className: 'copy' }, ball, (b.trace || (b.kind === 'twin' && b.case.run.has)) && make('span', { className: 'chip' }, icon('file')), make('span', { className: 'badge good' }, icon('check')), make('span', { className: 'badge bad' }, icon('cross')), make('small', { textContent: b.trace ? b.trace.without.length ? `No ${lineNames(b.trace.without)}` : 'Whole file' : b.kind === 'twin' ? 'Twin' : `Copy ${b.test.n}` })) };
+      one = { ball, el: make('div', { className: 'copy' }, ball, (b.trace || (b.kind === 'twin' && b.case.run.has)) && make('span', { className: 'chip' }, icon('file')), make('span', { className: 'badge good' }, icon('check')), make('span', { className: 'badge bad' }, icon('cross')), make('small', { textContent: b.trace ? b.trace.without.length ? `No ${lineNames(b.trace.without)}` : 'Whole file' : b.kind === 'twin' ? `Twin ${b.test.n}` : `Copy ${b.test.n}` })) };
       $('seats').append(one.el);
     }
     gone.delete(b.id);

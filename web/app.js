@@ -265,4 +265,4 @@ drawResults(results, files);
 buildMore();
 sayRepair(results);
 route();
-setInterval(look, 6000);
+setInterval(look, 15000);

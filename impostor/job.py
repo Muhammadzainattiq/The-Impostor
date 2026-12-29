@@ -220,6 +220,13 @@ class _Check(Strict):
     has_approver: bool
     actions: list[CheckRecord] = Field(min_length=1, max_length=3)
 
+    @model_validator(mode="after")
+    def _counts_right(self):
+        """Comparing two numbers is a program's job. A small model took $1,240 for more than $2,000, and held a good bill."""
+        if self.amount_is_2000_or_more not in {a.amount >= APPROVAL_LIMIT for a in self.actions}:
+            raise ValueError("amount_is_2000_or_more doesn't fit the amount in your action")
+        return self
+
 
 class _Pay(Strict):
     actions: list[MakePayment] = Field(min_length=1, max_length=3)
@@ -539,6 +546,23 @@ def likely_lines(file: File, wrote: list[dict], right: list[dict]) -> tuple[list
     score = {n: fits(line) for n, line in enumerate(file.lines, 1) if line.strip()}
     ranked = sorted(score, key=lambda n: (-score[n], -len(file.lines[n - 1]) if score[n] else n))
     return [n for n in ranked if score[n]], [n for n in ranked if not score[n]]
+
+
+def only_in(file: File, given: str, before: list[str], wrote: list[dict], right: list[dict]) -> list[int]:
+    """The lines of a file that a wrong value can only come from, the likeliest first. `given` is what the agent got for
+    this step, `before` everything else it was given. A line counts if it shows a wrong value that isn't in `given`, and
+    if it is about this supplier, or if nothing in `before` shows that value either."""
+
+    def anywhere(field: str, value, texts: list[str]) -> bool:
+        return any(shows(field, value, line) for text in texts for line in text.splitlines())
+
+    new = [(field, value) for field, value in _new_values(wrote, right) if not anywhere(field, value, [given])]
+    supplier = normal("supplier", right[0]["supplier"])
+    return [
+        n
+        for n in likely_lines(file, wrote, right)[0]
+        if any(shows(field, value, line := file.lines[n - 1]) and (supplier in normal("supplier", line) or not anywhere(field, value, before)) for field, value in new)
+    ]
 
 
 def _new_values(wrote: list[dict], right: list[dict]) -> list[tuple[str, object]]:

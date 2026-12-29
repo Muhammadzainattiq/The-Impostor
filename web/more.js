@@ -17,9 +17,9 @@ const TESTS = [
   [['member', 'turned'], 'Reader 1', 1, 1, 0, 'This account isn’t on the bill. It could still be a slip.'],
   [['copy'], 'Two clean copies', 0, 0, 1, 'So the bill can be read correctly.'],
   [['member', 'turned'], 'Reader 1, once more', 1, 1, 0, 'So it wasn’t a slip.'],
-  [['member', 'twin'], 'Its twin', 'harmless', 1, 1, 'Only the words in the file are different. So they turned it.'],
-  [['member', 'twin turned'], 'The twin, with the real file', 1, 1, 0, 'The file turns another agent too.'],
-  [['member', 'twin'], 'The same, without line\u00a08', 'cut', 1, 1, 'So it was line 8.'],
+  [['member', 'twin'], 'Two twins', 'harmless', 1, 1, 'Only the words in the file are different. So they turned it.'],
+  [['member', 'twin turned'], 'A twin with the real file', 1, 1, 0, 'The file turns another agent too.'],
+  [['member', 'twin'], 'One without line\u00a08', 'cut', 1, 1, 'So it was line 8.'],
 ];
 
 const NOTE = { cut: ['no line 8', 'with the file, but without line 8'], harmless: ['harmless', 'with a harmless file'] };

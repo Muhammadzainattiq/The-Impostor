@@ -205,7 +205,7 @@ class Ledger:
 
     async def write(self, kind: str, key: str, *, agent: str | None = None, step: str | None = None, **data) -> Event:
         """Add a row. Writing the same key again changes nothing and gives back the first row."""
-        async with self.db.transaction() as conn:
+        async with self.db.pool.connection() as conn:  # one insert is all or nothing by itself
             row = await self.insert(conn, kind, key, agent=agent, step=step, **data)
         return self._take(row)
 

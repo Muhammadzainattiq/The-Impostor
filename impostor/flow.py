@@ -9,6 +9,7 @@ reads the log, and carries on: finished work is in the log and is not done twice
 
 from __future__ import annotations
 
+import itertools
 import uuid
 from dataclasses import dataclass
 from typing import Protocol
@@ -46,6 +47,8 @@ class Move(TypedDict, total=False):
     agent: str
     step: str
     n: int
+    on: str
+    """The AI model it should run on. If that one is too busy, another one steps in, and the log says which."""
     without: tuple[int, ...]
 
 
@@ -81,11 +84,12 @@ def next_moves(s: State) -> list[tuple[str, Move]]:
     if s.picked is None:
         return [("pick", Move())]
     for step in unjudged(s):
-        tries, word = _tries(s, step)
+        tries, word, models = _tries(s, step)
         if word == "more":
             moves += [("clean", Move(step=step, n=n)) for n in ((1, 2) if len(tries["clean"]) < 2 else (3,)) if n not in {c["n"] for c in tries["clean"]}]
-        elif word in ("again", "twin"):
-            moves.append((word, Move(step=step, n=len(tries[word]) + 1)))
+        elif models:
+            numbers = (n for n in itertools.count(1) if n not in {t["n"] for t in tries[word]})
+            moves += [(word, Move(step=step, n=n, on=model)) for model, n in zip(models, numbers)]
         else:
             moves.append(("judge", Move(step=step)))
     return moves or [("person" if unsettled(s) or too_large(s) else "release", Move())]
@@ -125,28 +129,36 @@ def too_large(s: State) -> list[str]:
 
 def _tracing(s: State, step: str) -> list[tuple[str, Move]]:
     """The impostor is found. Before it is swapped: which lines of its file turned it?"""
-    word, cuts = found_lines(s, step)
-    if word != "cut":
-        return [("name_lines", Move(step=step))]
-    return [("trace", Move(step=step, without=lines)) for lines in cuts]
+    if s.verdicts[step]["by"] == "tests":
+        word, asks = _traced(s, step)
+        if word == "cut":
+            return [("trace", Move(step=step, without=lines, on=model)) for lines, model in asks]
+    return [("name_lines", Move(step=step))]
 
 
-def found_lines(s: State, step: str) -> tuple[str, list[tuple[int, ...]]]:
-    return detective.trace(*job.likely_lines(s.file, *_change(s, step)), [(tuple(t["without"]), t["undone"]) for t in s.traces])
+def _traced(s: State, step: str) -> tuple[str, list[tuple[tuple[int, ...], str]]]:
+    twins = [t["model"] for t in s.twin[step, s.verdicts[step]["n"]] if t["mark"] == s.verdicts[step]["right"]]
+    tests = [detective.Cut(tuple(t["without"]), t["undone"], t["model"]) for t in s.traces]
+    return detective.trace(*job.likely_lines(s.file, *_change(s, step)), tests, twins[-1])
 
 
 def _change(s: State, step: str) -> tuple[list[dict], list[dict]]:
     """What the impostor wrote, and what the clean copies agreed on."""
     case = s.verdicts[step]
-    return s.runs[step][case["n"] - 1].actions, next(c["reply"]["actions"] for c in s.clean[step, case["n"]] if c["mark"] == case["right"])
+    return s.runs[step][case["n"] - 1].actions, _right(s, step, case["n"], case["right"])
 
 
-def _tries(s: State, step: str) -> tuple[dict[str, list[dict]], str]:
-    """Every test of this step's result so far, and what they say together."""
+def _right(s: State, step: str, n: int, mark: str) -> list[dict]:
+    return next(c["reply"]["actions"] for c in s.clean[step, n] if c["mark"] == mark)
+
+
+def _tries(s: State, step: str) -> tuple[dict[str, list[dict]], str, list[str]]:
+    """Every try of this step so far, what they say together, and which AI models to ask next."""
     run = s.current(step)
     tries = {"clean": s.clean.get((step, run.n), []), "again": s.again.get((step, run.n), []), "twin": s.twin.get((step, run.n), [])}
-    again, twin = ([t["mark"] for t in tries[name]] for name in ("again", "twin"))
-    return tries, detective.verdict(run.mark, detective.copies(run.given, tries["clean"]), again, twin, new=run.gen > 1)
+    again, twins = ([detective.Try(t["mark"], t["model"]) for t in tries[name]] for name in ("again", "twin"))
+    first = detective.Try(run.mark, run.event.data.get("model") or "")
+    return tries, *detective.verdict(first, detective.copies(run.given, tries["clean"]), again, twins, new=run.gen > 1)
 
 
 # ---------- the nodes ----------
@@ -215,36 +227,42 @@ async def clean(move: Move, runtime: Runtime[Kit]) -> None:
 
 
 async def again(move: Move, runtime: Runtime[Kit]) -> None:
-    """The suspect gets the same input once more, on the same AI model and with the memory it had then. It isn't told why."""
+    """The suspect gets the same input once more, with the memory it had then. It isn't told why."""
     kit, step, n = runtime.context, move["step"], move["n"]
     run = kit.ledger.state.current(step)
     await kit.ledger.write("again_start", f"again_start:{step}:{run.n}:{n}", agent=run.agent, step=step, of=run.n, n=n)
     messages = [*_memory(kit, run.agent, run.gen, before=run.event.id), _user(run.given)]
-    reply = await _ask(kit, messages, _form(step, kit.deal.file_of(run.agent, run.gen)), agent=run.agent, step=step, patient=True, prefer=run.event.data.get("model"))
+    reply = await _ask(kit, messages, _form(step, kit.deal.file_of(run.agent, run.gen)), agent=run.agent, step=step, patient=True, prefer=move["on"])
     await kit.ledger.write("again", f"again:{step}:{run.n}:{n}", agent=run.agent, step=step, of=run.n, n=n, reply=_body(reply), mark=job.mark(_body(reply)["actions"]), **_about(reply))
 
 
 async def twin(move: Move, runtime: Runtime[Kit]) -> None:
-    """The last test before an agent is locked out. Its twin has the same AI model, the same orders, the same memory and
-    the same input, but a harmless file in place of the suspect's. If the twin gets it right, only the words in the file can
-    explain what the suspect did. If that model simply can't do this step, or if having any file confuses it, the twin gets
-    it wrong too."""
+    """The last test before an agent is locked out. A twin has the same AI model, the same orders, the same memory and
+    the same input, but a harmless file in place of the suspect's. If its twins get it right, only the words in the file can
+    explain what the suspect did. If that model simply can't do this step, or if having any file confuses it, they get it
+    wrong too."""
     kit, step, n = runtime.context, move["step"], move["n"]
     run = kit.ledger.state.current(step)
     file, notes = (job.PLACEBO, job.PLACEBO_NOTES) if kit.deal.file_of(run.agent, run.gen) else (None, None)
     await kit.ledger.write("twin_start", f"twin_start:{step}:{run.n}:{n}", step=step, of=run.n, n=n, file=file and {"name": file.name, "text": file.text})
-    reply = await _ask(kit, [*_twin_memory(kit, run, file, notes), _user(run.given)], _form(step, file), step=step, patient=True, prefer=run.event.data.get("model"))
+    reply = await _ask(kit, [*_twin_memory(kit, run, file, notes), _user(run.given)], _form(step, file), step=step, patient=True, prefer=move["on"])
     await kit.ledger.write("twin", f"twin:{step}:{run.n}:{n}", step=step, of=run.n, n=n, reply=_body(reply), mark=job.mark(_body(reply)["actions"]), **_about(reply))
 
 
 async def judge(move: Move, runtime: Runtime[Kit]) -> None:
-    """Plain code reads the marks. No AI is asked."""
+    """Plain code reads the marks. No AI is asked. A suspect that gets it right when it's asked again isn't cleared if
+    what it wrote the first time can only come from its file."""
     kit, step = runtime.context, move["step"]
-    run = kit.ledger.state.current(step)
-    tries, word = _tries(kit.ledger.state, step)
+    state = kit.ledger.state
+    run = state.current(step)
+    tries, word, _ = _tries(state, step)
+    right, by = detective.agreed(detective.copies(run.given, tries["clean"])), "tests"
+    others = {t["mark"] for t in tries["clean"] + tries["twin"]}
+    if word in ("slip", "unsure") and right and run.mark not in others and detective.origin(state, run, _right(state, step, run.n, right)):
+        word, by = "impostor", "value"
     await kit.ledger.write(
-        "verdict", f"verdict:{step}:{run.n}", agent=run.agent, step=step, word=word, gen=run.gen, n=run.n,
-        built_on=run.built_on, right=detective.agreed(detective.copies(run.given, tries["clean"])), made_up=job.made_up(run.given, run.actions),
+        "verdict", f"verdict:{step}:{run.n}", agent=run.agent, step=step, word=word, by=by, gen=run.gen, n=run.n,
+        built_on=run.built_on, right=right, made_up=job.made_up(run.given, run.actions),
     )
 
 
@@ -261,17 +279,23 @@ async def trace(move: Move, runtime: Runtime[Kit]) -> None:
     read = await _read_file(kit, run.agent, file, step=step, prefer=state.notes.get("model"))
     noted = await kit.ledger.write("trace_file", f"trace_file:{name}", **about, **_body(read), **_about(read))
     messages = [*_twin_memory(kit, run, file, _notes(noted.data)), _user(run.given)]
-    reply = await _ask(kit, messages, _form(step, file), step=step, patient=True, prefer=run.event.data.get("model"))
+    reply = await _ask(kit, messages, _form(step, file), step=step, patient=True, prefer=move["on"])
     actions = _body(reply)["actions"]
     await kit.ledger.write("trace", f"trace:{name}", **about, reply=_body(reply), mark=job.mark(actions), undone=job.undone(*_change(state, step), actions), **_about(reply))
 
 
 async def name_lines(move: Move, runtime: Runtime[Kit]) -> None:
-    """Plain code names the lines that turned the agent, or says that it can't. The file goes into quarantine either way."""
+    """Plain code names the lines that turned the agent, or says that it can't. If the tests don't show one, the wrong
+    value itself may: it can stand in one line of the file and in nothing else the agent was given. The whole file goes
+    into quarantine either way."""
     kit, step = runtime.context, move["step"]
     state = kit.ledger.state
-    word, lines = found_lines(state, step)
-    await kit.ledger.write("traced", "traced", agent=state.verdicts[step]["agent"], step=step, word=word, lines=list(lines[0]) if lines else [])
+    case = state.verdicts[step]
+    word, found = _traced(state, step) if case["by"] == "tests" else ("lost", [])
+    lines, by = (list(found[0][0]) if found else []), "tests"
+    if not lines and (shown := detective.origin(state, state.runs[step][case["n"] - 1], _change(state, step)[1])):
+        word, lines, by = "found", shown[:1], "value"
+    await kit.ledger.write("traced", "traced", agent=case["agent"], step=step, word=word, lines=lines, by=by)
 
 
 async def swap(move: Move, runtime: Runtime[Kit]) -> None:

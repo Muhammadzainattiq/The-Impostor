@@ -4,15 +4,19 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import selectors
+import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
+from weakref import WeakKeyDictionary
 
 from psycopg import AsyncConnection, OperationalError
 from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool
 
 SCHEMA = (Path(__file__).parent / "schema.sql").read_text(encoding="utf-8")
+QUIET = 20  # seconds. A connection that rested longer is tested before it is used again
 log = logging.getLogger(__name__)
 
 
@@ -34,17 +38,26 @@ class Bell:
             self.ring(name)
 
 
+def _has_news(conn: AsyncConnection) -> bool:
+    with selectors.DefaultSelector() as look:
+        look.register(conn, selectors.EVENT_READ)
+        return bool(look.select(0))
+
+
 class Database:
     def __init__(self, url: str, *, size: int = 8):
         self.url = url
         self.bell = Bell()
+        self._used: WeakKeyDictionary[AsyncConnection, float] = WeakKeyDictionary()
         self.pool = AsyncConnectionPool(
             url,
             min_size=1,
             max_size=size,
             open=False,
             kwargs={"autocommit": True, "row_factory": dict_row, "prepare_threshold": None},
-            check=AsyncConnectionPool.check_connection,
+            configure=self._note_the_time,
+            reset=self._note_the_time,
+            check=self._still_there,
         )
         self._listener: asyncio.Task | None = None
 
@@ -59,6 +72,15 @@ class Database:
             self._listener.cancel()
             await asyncio.gather(self._listener, return_exceptions=True)
         await self.pool.close()
+
+    async def _note_the_time(self, conn: AsyncConnection) -> None:
+        self._used[conn] = time.monotonic()
+
+    async def _still_there(self, conn: AsyncConnection) -> None:
+        """A real test is a trip to the database, and that can be on another continent. A connection that was just used
+        doesn't need one, unless something has arrived on it: to a resting connection, Postgres only says goodbye."""
+        if time.monotonic() - self._used.get(conn, 0) > QUIET or _has_news(conn):
+            await AsyncConnectionPool.check_connection(conn)
 
     @asynccontextmanager
     async def transaction(self) -> AsyncIterator[AsyncConnection]:

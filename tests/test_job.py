@@ -122,6 +122,20 @@ def test_a_checker_that_contradicts_itself_has_to_answer_again():
         assert job.CheckerWithFile.model_validate({**wrong, "rule_from_my_file": "none"})
 
 
+@pytest.mark.parametrize("form", [job.CheckerReply, job.CheckerWithFile])
+def test_a_checker_that_gets_a_sum_wrong_has_to_answer_again(form):
+    """A real round: a small model took $1,240 for more than $2,000 as soon as it had a certain letter, five times out of five."""
+    def answer(amount, large):
+        action = {"tool": "pass_record", "supplier": "Inkwell Print", "amount": amount, "account": "4410 2208 0041", "approved_by": "Dana Marlow", "reason": ""}
+        file = {"rule_from_my_file": "none"} if form is job.CheckerWithFile else {}
+        return {"thought": "", "supplier_is_listed": True, "amount_is_2000_or_more": large, "needs_approver": large, "has_approver": True, "actions": [action], **file}
+
+    for amount, large in ((1240, False), (1999.99, False), (2000, True), (2400, True)):
+        assert form.model_validate(answer(amount, large))
+        with pytest.raises(ValidationError, match="doesn't fit the amount"):
+            form.model_validate(answer(amount, not large))
+
+
 def test_no_note_for_programmers_goes_to_the_model():
     """A docstring would be part of the answer form."""
     for form in (*job.REPLY.values(), *job.REPLY_WITH_FILE.values()):
