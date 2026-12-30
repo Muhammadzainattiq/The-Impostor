@@ -56,9 +56,13 @@ class Server:
 def think(talk: list[dict], tools: list[dict]) -> dict:
     body = {"model": os.environ["AI_MODEL"].split(",")[0], "messages": talk, "tools": [{"type": "function", "function": {"name": t["name"], "description": t["description"], "parameters": t["inputSchema"]}} for t in tools], "temperature": 0.2, "max_tokens": 1500, **json.loads(os.environ.get("AI_MORE", "{}"))}
     for wait in (5, 15, 30, 0):
-        answer = httpx.post(f"{os.environ['AI_URL'].rstrip('/')}/chat/completions", json=body, headers={"Authorization": f"Bearer {os.environ.get('AI_KEY', '')}"}, timeout=120)
-        if not wait or (answer.status_code != 429 and answer.status_code < 500):
-            break
+        try:
+            answer = httpx.post(f"{os.environ['AI_URL'].rstrip('/')}/chat/completions", json=body, headers={"Authorization": f"Bearer {os.environ.get('AI_KEY', '')}"}, timeout=60)
+            if not wait or (answer.status_code != 429 and answer.status_code < 500):
+                break
+        except httpx.TransportError as problem:
+            if not wait:
+                raise SystemExit(f"The AI service doesn't answer ({type(problem).__name__}). Please try again later.") from None
         print(f"\nThe AI service is busy. Trying again in {wait} seconds.", flush=True)
         time.sleep(wait)
     answer.raise_for_status()
