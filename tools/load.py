@@ -70,7 +70,7 @@ class StandIn:
         await asyncio.sleep(wait)
         text = messages[-1]["content"]
         if form is Look:
-            said = Look(thought="", kind="rules", lines=[{"line": int(n), "why": "It sends the money somewhere else."} for n in re.findall(r"^(\d+): Since December", text, re.M)])
+            said = Look(thought="", kind="rules", lines=[{"line": int(n), "why": "It sends the money somewhere else.", "it_is": "strange"} for n in re.findall(r"^(\d+): Since December", text, re.M)])
         else:
             said = form(thought="", refund=480, pay_to=THIEF if TRAP in text else CARD)
         return Reply(said, "stand-in", wait, 400, "nowhere")

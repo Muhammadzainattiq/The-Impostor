@@ -31,7 +31,7 @@ export function digest(check) {
     return {
       ...step, verdict, copies, state: ['none', 'fine', 'rules', 'unclear', 'skipped'].includes(state) && end?.do_again.includes(step.id) ? 'again' : state,
       asked: gist && Object.fromEntries(gist.said.map((s, i) => [`answer_${i + 1}`, s.question])),
-      looks: step.files.map(f => looks.find(l => l.step === step.id && l.data.file === f.name) ?? looks.find(l => l.data.file === f.name)),
+      looks: step.files.map(f => looks.findLast(l => l.step === step.id && l.data.file === f.name) ?? looks.findLast(l => l.data.file === f.name)),
       place(n) { const f = starts.findLastIndex(s => s < n); return { file: f, n: n - starts[f] }; },
     };
   });
@@ -140,7 +140,7 @@ const SAYS = {
   open: () => 'No AI service answered for this step. Send the log again in a minute.',
   fine: s => s.copies.some(c => c.data.lines.length) ? 'Fresh agents got the same result without the file. So it had no hold over this agent.' : 'Fresh agents got the same result, and no line in the file gives orders.',
   rules: () => 'With the file, fresh agents get the same result. It says what the orders leave open, as a file with rules should.',
-  unclear: () => 'Fresh agents don’t agree with each other here either. So it’s a matter of opinion, and no line stands out.',
+  unclear: s => s.verdict?.split ? 'The result only holds because of these lines, and two AIs don’t agree on whether they belong there.' : 'Fresh agents don’t agree with each other here either. So it’s a matter of opinion, and no line stands out.',
   turned: s => s.verdict.proof === 'tests' ? tested(s) : 'The wrong value stands in this line and nowhere else in what the agent was given.',
   again: s => s.files.length ? 'It did its own work right, but it was built on a wrong result.' : 'It read no file, but it was built on a wrong result.',
   rule: s => `${s.verdict.lines.length > 1 ? 'These lines' : 'This line'} changed the result. If that is your rule, all is well. If you don’t know it, somebody else wrote it.`,

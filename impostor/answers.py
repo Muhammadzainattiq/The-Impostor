@@ -65,6 +65,8 @@ def why_we_ask(verdict: dict) -> str:
             return f"Fresh agents with the same files write something else:\n{others}"
         case "open":
             return "It couldn't be checked, because no AI service answered."
+    if verdict.get("split"):
+        return f"It is only needed because of these lines, and two AIs don't agree on whether they belong there:\n{_list(lines_of(verdict))}"
     return "Fresh agents with the same files don't agree on it."
 
 

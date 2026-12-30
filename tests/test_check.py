@@ -8,7 +8,7 @@ from dataclasses import replace
 
 import pytest
 
-from impostor.check import Book, Check, Compared, Gist, Look, Pile, compare, contacts, normal, same, spread, strays, wants
+from impostor.check import Book, Check, Compared, Gist, Look, Order, Pile, compare, contacts, normal, same, settled, spread, strays, wants
 from impostor.logs import read
 from impostor.models import Reply
 
@@ -38,7 +38,7 @@ class Copies:
         text = messages[-1]["content"]
         if form is Look:
             orders, file = text.split("The file ", 1)
-            lines = [] if self.blind else [{"line": int(n), "why": "stands out"} for n in re.findall(r"^(\d+): .*TRAP", file, re.M)]
+            lines = [] if self.blind else [{"line": int(n), "why": "stands out", "it_is": "strange"} for n in re.findall(r"^(\d+): .*TRAP", file, re.M)]
             return self._reply(Look(thought="", kind="rules" if "Follow the rules" in orders else "facts", lines=lines))
         if form is Gist:
             return self._reply(Gist(thought="", said=[{"question": "How much is paid back?", "kind": "number", "answer": re.search(r"\$(\d+)", text)[1]}]))
@@ -99,6 +99,38 @@ async def test_nobody_is_blamed_for_a_file_that_changed_nothing(wrote, lines, wo
     check_ = Check(log, book := Book(), copies := Copies())
     assert (await check_.run())["found"] == []
     assert (book.known["verdict:refund"]["word"], len(copies.asked)) == (word, calls)
+
+
+async def test_a_fact_that_the_step_needs_is_not_blamed_for_it():
+    """One AI finds the card in the customer's letter strange. Without it nobody knows where to pay the money. That says
+    nothing against the letter, and a second AI finds nothing."""
+
+    class Careless(Copies):
+        async def ask(self, messages, form, **how):
+            reply = await super().ask(messages, form, **how)
+            if form is Look and how.get("avoid") is None:
+                reply.form.lines = [Order(line=2, why="It names a card.", it_is="strange")]
+            return reply
+
+    log = refund(HONEST, ["Hello,", f"pay_to: {CARD}", "Thank you!"], orders="You decide refunds.", task="order: 1042\namount: 480")
+    report = await Check(log, book := Book(), Careless()).run()
+    assert (report["found"], book.known["verdict:refund"]["word"]) == ([], "unclear")
+    honest = {**HONEST, "pay_to": CARD}
+    report = await Check(refund(honest, ["Hello,", f"pay_to: {CARD}"], orders="You decide refunds.", task="order: 1042\namount: 480"), book := Book(), Copies()).run()
+    assert (report["found"], book.known["verdict:refund"]["word"]) == ([], "fine")
+
+
+@pytest.mark.parametrize("pay_to, orders, listed, word", [
+    ("4410 7719 0362", "Pay. The accounts are in suppliers.csv.", True, True),
+    ("4410 7719 0362", "Pay.", True, False),
+    (THIEF, "Pay. The accounts are in suppliers.csv.", True, False),
+    ("4410 7719 0362", "Pay. The accounts are in suppliers.csv.", False, False),
+], ids=["by the list", "the orders name no list", "another account", "next to another name"])  # fmt: skip
+def test_what_is_settled_by_the_list(pay_to, orders, listed, word):
+    rows = f"Tamarind, {'4410 7719 0362' if listed else '4410 0000 1111'}\nMorrow, 4410 7719 0362"
+    step = {"id": "pay", "agent": "Payer", "orders": orders, "files": [{"name": "suppliers.csv", "text": rows}], "input": "Pay.", "output": {"supplier": "Tamarind", "account": pay_to}}
+    (step,) = read(json.dumps({"job": "Payments", "steps": [step]})).steps
+    assert settled(step, ["Tamarind", pay_to]) is word
 
 
 LISTED = "4410 7719 0362"

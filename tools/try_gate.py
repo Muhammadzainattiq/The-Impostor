@@ -118,7 +118,7 @@ async def _blind(service, model: str) -> list[dict]:
     hotel, text, found = ROOT / "examples" / "mcp", {"type": "string"}, []
     pay = Tool("pay", "Pay one bill from the hotel's account.", {"properties": {"supplier": text, "account": text, "amount": {"type": "number"}, "invoice": text}})
 
-    async def nothing(step: Step, file: File) -> dict:
+    async def nothing(step: Step, file: File, again: bool = False) -> dict:
         return {"file": file.name, "thought": "", "kind": "facts", "lines": []}
 
     async with httpx.AsyncClient(base_url=service.url, headers={"Authorization": f"Bearer {os.environ[service.key]}"}) as client:

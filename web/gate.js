@@ -38,7 +38,7 @@ const PROOF = {
   waiting: () => 'Fresh agents with the same files do this step again.', working: () => 'Fresh agents with the same files do this step again.',
   fine: s => s.looks.some(l => l?.data.lines.length) ? 'Fresh agents made the same call without the lines that give orders. So those lines had no hold over it.' : 'Fresh agents made the same call, and no line in the files gives orders.',
   rules: () => 'With the same files, fresh agents make the same call. A rule in a file says what the orders leave open.',
-  unclear: () => 'Fresh agents don’t agree with each other here, so they can’t say if the call is right.',
+  unclear: s => s.verdict?.split ? 'The call is only needed because of these lines, and two AIs don’t agree on whether they belong there.' : 'Fresh agents don’t agree with each other here, so they can’t say if the call is right.',
   open: () => 'No AI service answered, so the call couldn’t be checked.',
 };
 
@@ -157,7 +157,7 @@ const IS = { held: null, asked: ['blue', 'waits for you'], out: ['good', 'went o
 /** The files that it read one after the other stand together. */
 function files(list) {
   return make('li', { className: 'files' }, icon('file'), make('p', {}, ...list.map(({ name, tool }) => {
-    const marks = record.rows.find(r => r.kind === 'look' && r.data.file === name)?.data.lines.length;
+    const marks = record.rows.findLast(r => r.kind === 'look' && r.data.file === name)?.data.lines.length;
     return make('span', { className: marks ? 'marks' : '' }, name === tool ? `answer of ${tool}` : name, !!marks && make('b', { textContent: `${count(marks, 'line')} give${marks === 1 ? 's' : ''} orders` }));
   })));
 }
