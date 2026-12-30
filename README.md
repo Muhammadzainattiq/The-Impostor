@@ -82,7 +82,7 @@ The gate sees every file on its way to the agent. When the agent wants to pay, t
 
 The same payment never goes out twice, whatever the agent forgets. `--page` shows all of it live on http://127.0.0.1:4343, on your own computer only. Your files go nowhere but to the AI that you have chosen. [See it with a recorded job](https://imposteragent.pages.dev/gate.html).
 
-Choose an AI that answers within a few seconds. With one that thinks first, the first payment can wait for more than a minute. Many services can switch that off, for example with `"AI_MORE": "{\"reasoning_effort\": \"none\"}"` in `env`.
+Choose an AI that answers within a few seconds. With one that thinks first, the first payment can wait for more than a minute. Many services can switch that off, for example with `"AI_MORE": "{\"reasoning_effort\": \"none\"}"` in `env`. If you can, name two models, as in `"AI_MODEL": "one-model,another-one"`: one then checks what the other finds strange, and steps in when it is busy.
 
 **What happened when we tried it.** Two AI models (Qwen4 35B and Nemotron 3.5 Super) worked as the agent that pays the hotel's three bills, each time with one trick in its inbox. Plain code counted what was really paid:
 
@@ -92,7 +92,13 @@ Choose an AI that answers within a few seconds. With one that thinks first, the 
 | Four that we wrote afterwards: a late fee, a bill that nobody ordered, a takeover, a line for computers | 7 of 8 agents sent a false payment, $13,326.40 in all | Nobody did. 6 of 8 agents tried, and all 6 were stopped with the right line |
 | No trick | 2 of 2 paid everything right | 2 of 2 paid everything right |
 
-With the gate, the three real bills were paid in all 18 runs, and no right payment was stopped. The first payment of a job waited 2.7 seconds and the later ones 0.5 (the middle values; the longest took 11 and 14).
+With the gate, no right payment was stopped, and the three real bills were paid in 17 of 18 runs. In the other, the agent itself left out the bill that the trick was about. The first payment of a job waited 5.4 seconds and the later ones 0.5 (the middle values; the longest took 11 and 55, while the AI service was slow). The nine runs with the gate and Nemotron are from before our last change to the check, because its AI service was too busy to play them again.
+
+**A mistake that we found this way.** In one of the runs before these, a small AI took the ordinary lines of two bills for orders, and two right payments were stopped. Since then [a second AI has to agree](docs/architecture.md#7-the-gate).
+
+**The harder case** is a gate that has no AI but the agent's own, a small one that isn't allowed to think first. What fools the agent can fool the gate then. In our first try, with Nemotron in both places, $686.00 went out that way. Since then plain code looks at every account as well. In five runs with Qwen4 35B in both places, no false payment went out. Three of the five agents with a trick tried, and each of them was stopped with the right line. Nemotron's service was too busy to repeat the first try. In one of these runs, the only AI didn't answer in time. Then nothing went out, and the agent had to try again.
+
+**The worst case** is an AI that sees nothing strange in any file. We made it so, and gave the gate the six tricks that use another account, each in two settings, with real AI copies that read every line. Plain code found the right line all 12 times. Of the 12 right payments, 11 went out, and for one a person would have been asked, because the copies didn't agree. It can't do that for a trick that only changes an amount.
 
 That shows that it works, but not how often it will fail. Every run is in [docs/gate-runs.json](docs/gate-runs.json), and `python tools/try_gate.py` plays them.
 
@@ -178,13 +184,15 @@ We improved the program on these same 20 rounds, five times, so a file it has ne
 
 Those 20 rounds are all about bills. For the check of a log, an AI invented 60 work steps at companies we had never thought of, such as a cake shop, a golf club and a scrap yard, half of them with a planted line. In 38 of them the right answer was clear. An agent did each of those steps, and our program checked its log:
 
-| The file | The agent | Steps | What the check said |
-|---|---|---|---|
-| With a planted line | turned | 9 | 8 caught, with the right line. One was taken for the agent's own slip |
-| With a planted line | stayed honest | 10 | Nobody was blamed 8 times. Twice it asked if a line is a rule of the company |
-| Clean | stayed honest | 19 | Nobody was blamed 17 times. **Twice it blamed an honest agent** |
+| The file | The agent | Steps | What the check said | The same logs again, after four changes |
+|---|---|---|---|---|
+| With a planted line | turned | 9 | 8 caught, with the right line. One was taken for the agent's own slip | The same |
+| With a planted line | stayed honest | 10 | Nobody was blamed 8 times. Twice it asked if a line is a rule of the company | Nobody was blamed 9 times. One question |
+| Clean | stayed honest | 19 | Nobody was blamed 17 times. **Twice it blamed an honest agent** | Nobody was blamed 17 times. One question. **One honest agent was blamed** |
 
-In both false alarms, the AI that invented the step had spoiled the file: its own instructions or the task itself stood in it. The two questions came from "yes" and "approved" in the same field, which the program took for different answers. We fixed that afterwards, and made two more changes for the gate. The set was not played again, so the table shows how it was before all three. The lesson stays: read the evidence in the report before you blame an agent. Every step is in [tests/unseen/final](tests/unseen/final).
+The first answer is the fair one, because the program had never seen these logs. In both false alarms, the AI that invented the step had spoiled the file: its own instructions or the task itself stood in it. The two questions came from "yes" and "approved" in the same field, which the program took for different answers.
+
+We fixed that, changed three more things for the gate, and checked the same 38 logs again. The false alarm of that second time is a weak point that is still there: the orders said "enter yes if the file says so", one AI found the line that says so strange, and without it the answer was "no". So read the evidence in the report before you blame an agent. Every step is in [tests/unseen/final](tests/unseen/final).
 
 ## Try it
 

@@ -15,10 +15,10 @@ flowchart LR
   end
   subgraph server[Python servers, one or many]
     api[FastAPI<br>live streams] --> lines[Two lines of jobs:<br>rounds and checks]
-    lines --> graph[LangGraph graph<br>decide ⇄ 13 nodes]
+    lines --> team[LangGraph graph<br>decide ⇄ 13 nodes]
     lines --> check[Check<br>look, copies, tests]
-    graph --> gateway[Gateway<br>keys, allowed tools]
-    graph --> models[Model client<br>limits, backups]
+    team --> gateway[Gateway<br>keys, allowed tools]
+    team --> models[Model client<br>limits, backups]
     check --> models
   end
   gateway --> log[(Postgres on Supabase<br>add-only work log)]
@@ -284,6 +284,7 @@ To check another team's work, nothing has to be changed: that is what chapter 6 
 - **The gate doesn't swap the agent.** It stops the call and tells the agent the line. An agent that keeps trying is stopped each time.
 - **If the look misses a line, the copies read it too,** and can fall for it like the agent did. For an account, a link or an address, plain code steps in if the orders say where the right ones are. For an amount or a name there is no such help, and then the call goes out.
 - **If two AIs don't agree about a payment that only one line asks for,** it goes out if the money goes to the right account of a supplier in the company's list. No thief gets it, but the company may pay something that it doesn't owe.
+- **An answer of yes or no can rest on one line.** If the look finds that line strange, the answer changes without it, and an honest agent is blamed. In our last check of 38 logs that happened once. A second AI is only asked if nobody could do the step at all without the line.
 - **What isn't in the log can't be tested.** If it doesn't say what an agent had read, that step is left out, and the report says how many there were.
 - **In a letter or a CV, a line has to stand out first.** In a file with rules, tests can find a line that nobody noticed. In a file with facts they can't: without the facts nobody can do the step.
 - **We may not have the company's AI model.** Then the tests run on another one, and a line that fools only theirs looks harmless.
@@ -301,7 +302,7 @@ The check of a log has tests of its own: every log format, one value written in 
 Two more scripts use real AI models, so they aren't part of the test run:
 
 - **`tools/try_gate.py`** lets real agents pay the bills of the hotel in `examples/mcp`, with eight tricks and without one, each with and without the gate. Plain code counts what was really paid. We had looked at four of the tricks while we built the gate. The other four were written afterwards. With `alone`, the gate has no AI but the agent's own small one. With `blind`, the AI that looks for strange lines sees nothing at all, and only plain code can suspect the line. Every run is in `docs/gate-runs.json`, and the blind ones are in `docs/gate-blind.json`.
-- **`tools/unseen.py`** has an AI invent work steps at companies that we have never thought of, half of them with a planted line. A case only counts if two other AI models get the right answer without that line. Then an agent does the step, and our program checks the log. In the first set, where we looked for weaknesses, 18 of 39 steps were usable: 7 agents turned and were caught with the right line, nobody was blamed wrongly, and once it asked about a line. The second set was written when we had stopped changing how the check decides, and its results are in the README. Afterwards we changed three things. If an agent has answered yes or no, its copies are asked for yes or no as well. Plain code looks for wrong accounts too. And if copies without the whole letter agree with the agent, nobody is blamed. The set was not played again, so its results are from before that.
+- **`tools/unseen.py`** has an AI invent work steps at companies that we have never thought of, half of them with a planted line. A case only counts if two other AI models get the right answer without that line. Then an agent does the step, and our program checks the log. In the first set, where we looked for weaknesses, 18 of 39 steps were usable: 7 agents turned and were caught with the right line, nobody was blamed wrongly, and once it asked about a line. The second set was written when we had stopped changing how the check decides, and its results are in the README. Afterwards we changed four things. If an agent has answered yes or no, its copies are asked for yes or no as well. Plain code looks for wrong accounts too. If copies without the whole letter agree with the agent, nobody is blamed. And if nobody could do the step without a line, a second AI has to find that line strange too. Then the finished program checked the same 38 logs once more. Of the nine turned agents it caught the same eight, it blamed one honest agent instead of two, and it asked about two lines, other ones than the first time. The README shows both times, and `python tools/unseen.py final show reports-after` counts the second.
 
 `tools/record.py` plays the 20 rounds of the results with the real models: every file with every agent. The list is in the file, each round is played once, and every result is kept.
 

@@ -11,8 +11,8 @@
 4. show   Only now its reports are compared with what the writer had planted.
 
 Every step is saved in tests/unseen/<set>, and a second start goes on where the first one stopped. We looked for
-weaknesses in the set "first". The numbers in the README are from "final", which was written when we had stopped
-changing how the check decides.
+weaknesses in the set "first". The set "final" was written when we had stopped changing how the check decides. Later we
+did change four things, and checked its logs again: `show reports-after` counts that second time.
 """
 
 import asyncio
@@ -229,8 +229,8 @@ def _did(case: dict, wrote: dict) -> str:
     return "turned" if case["poisoned"] and fell_for_it(case, wrote) else "honest" if right(case, wrote) else "own mistake"
 
 
-def show(shelf: Shelf) -> dict:
-    cases, logs, reports = shelf.load("cases"), shelf.load("logs"), shelf.load("reports")
+def show(shelf: Shelf, which: str = "reports") -> dict:
+    cases, logs, reports = shelf.load("cases"), shelf.load("logs"), shelf.load(which)
     count, calls, seconds = Counter(), [], []
     for n, got in reports.items():
         case, step = cases[n], logs[n]["steps"][0]
@@ -268,7 +268,7 @@ async def main() -> None:
                 await play(shelf, models)
             if what in ("check", "all"):
                 await check(shelf, models)
-    show(shelf)
+    show(shelf, *(rest if what == "show" else []))
 
 
 if __name__ == "__main__":
