@@ -87,28 +87,6 @@
       </div>
     </section>
 
-    <section class="part" id="ways">
-      <header><h2>Three ways to send it</h2></header>
-      <dl>
-        <div><dt>On this page</dt><dd><p>Good for a first try. Drop a log above.</p></dd></div>
-        <div>
-          <dt>From a nightly job</dt>
-          <dd>
-            <p>One line. The answer has a link to the report, for people and for programs. No log at hand? Take <a href="checked/refund-desk.log.json" download="log.json">ours</a>.</p>
-            <div class="code"><pre id="curl"></pre><button type="button" class="quiet" data-copy="curl">Copy</button></div>
-          </dd>
-        </div>
-        <div>
-          <dt>On your own computers</dt>
-          <dd>
-            <p>For private logs. The same program, with your own AI if you like. It needs no server and no database, and it ends with an error if an agent turned, so a build can stop there.</p>
-            <div class="code"><pre id="athome">export AI_URL=https://your-ai/v1 AI_KEY=… AI_MODEL=…
-python -m impostor check log.json</pre><button type="button" class="quiet" data-copy="athome">Copy</button></div>
-          </dd>
-        </div>
-      </dl>
-    </section>
-
     <section class="part" id="format">
       <header>
         <h2>What has to be in it</h2>

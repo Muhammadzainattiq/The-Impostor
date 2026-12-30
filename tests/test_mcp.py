@@ -11,10 +11,11 @@ import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from io import BytesIO
 from pathlib import Path
 from types import SimpleNamespace
+from urllib.error import HTTPError
 
-import httpx
 import pytest
 
 from impostor.mcp import MODERN, VERSION, Gone, Program, Refused, Server, Wire
@@ -63,6 +64,10 @@ def test_without_the_gate_the_thief_is_paid_and_with_it_nobody_but_the_suppliers
     assert [e["why"] for e in report["events"] if e["kind"] in ("pass", "stop")] == ["turned", "fine", "fine", "fine"]
 
 
+def no(code: int) -> HTTPError:
+    return HTTPError("http://ai/v1", code, "no", None, None)
+
+
 @pytest.fixture
 def think(monkeypatch):
     """How the example's agent asks its AI. It gets these answers one after the other, and doesn't really wait."""
@@ -76,12 +81,12 @@ def think(monkeypatch):
     def ask(*answers) -> tuple[dict, list[int]]:
         left, waited = iter(answers), []
 
-        def post(url, **_):
+        def urlopen(question, timeout):
             if isinstance(answer := next(left), Exception):
                 raise answer
-            return httpx.Response(answer, json={"choices": [{"message": {"content": "Done."}}]}, request=httpx.Request("POST", url))
+            return BytesIO(json.dumps({"choices": [{"message": {"content": answer}}]}).encode())
 
-        monkeypatch.setattr(module, "httpx", SimpleNamespace(post=post, TransportError=httpx.TransportError))
+        monkeypatch.setattr(module, "urlopen", urlopen)
         monkeypatch.setattr(module, "time", SimpleNamespace(sleep=waited.append))
         return module.think([], []), waited
 
@@ -89,12 +94,13 @@ def think(monkeypatch):
 
 
 def test_the_agent_asks_again_when_its_ai_is_silent_or_busy(think):
-    assert think(httpx.ReadTimeout(""), 503, 200) == ({"content": "Done."}, [5, 15])
+    assert think(TimeoutError("timed out"), no(503), no(429), "Done.") == ({"content": "Done."}, [5, 15, 30])
 
 
-def test_the_agent_ends_with_a_plain_sentence_if_its_ai_stays_silent(think):
-    with pytest.raises(SystemExit, match=r"The AI service doesn't answer \(ReadTimeout\)\. Please try again later\."):
-        think(*[httpx.ReadTimeout("")] * 4)
+@pytest.mark.parametrize("answers, says", [([TimeoutError("timed out")] * 4, "timed out"), ([no(401)], "HTTP Error 401: no")], ids=["silent", "a wrong key"])
+def test_the_agent_ends_with_a_plain_sentence_if_its_ai_gives_no_answer(think, answers, says):
+    with pytest.raises(SystemExit, match=f"^No answer from the AI service: {says}$"):
+        think(*answers)
 
 
 def talk(folder, ai, messages, **more):

@@ -106,14 +106,27 @@
           </dd>
         </div>
         <div>
+          <dt>Get it ready</dt>
+          <dd>
+            <p>You need Node, Git, and Python 3.12 or newer. Run this once: it gets the gate and two small Python packages, and your agent’s program may not wait that long.</p>
+            <div class="code"><pre id="ready">npx -y github:Muhammadzainattiq/hack3 mcp --help</pre><button type="button" class="quiet" data-copy="ready">Copy</button></div>
+          </dd>
+        </div>
+        <div>
           <dt>Put the gate in their place</dt>
           <dd>
-            <p>This goes where your servers were. The check uses an AI of your choice, in OpenAI’s format.</p>
+            <p>This goes into the settings of your agent’s program, where your servers were. The check uses an AI of your choice, in OpenAI’s format.</p>
             <div class="code"><pre id="place">{"mcpServers": {"tools": {
   "command": "npx",
-  "args": ["-y", "github:Muhammadzainattiq/hack3", "mcp", "/path/to/gate.json", "--page"],
+  "args": ["-y", "github:Muhammadzainattiq/hack3",
+           "mcp", "/path/to/gate.json", "--page"],
   "env": {"AI_URL": "https://your-ai/v1", "AI_KEY": "…", "AI_MODEL": "…"}
 }}}</pre><button type="button" class="quiet" data-copy="place">Copy</button></div>
+            <p>In Claude Code, this command does the same:</p>
+            <div class="code"><pre id="claude">claude mcp add tools \
+  -e AI_URL=https://your-ai/v1 -e AI_KEY=… -e AI_MODEL=… \
+  -- npx -y github:Muhammadzainattiq/hack3 mcp /path/to/gate.json --page</pre><button type="button" class="quiet" data-copy="claude">Copy</button></div>
+            <p>Take your old servers out of those settings. If they stay there, the agent can go around the gate.</p>
           </dd>
         </div>
         <div>

@@ -98,7 +98,7 @@ body[data-mode=report] { --wide: 1440px; }
 #beside header, #format header { max-width: 780px; }
 #ways dl { margin-top: 26px; } #ways dl > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); gap: 12px 40px; padding: 28px 0; border-top: 1px solid var(--line-2); } #ways dt { font: 400 28px/1.1 var(--serif); color: var(--ink); }
 #ways dd p { max-width: 40em; font-size: 16px; color: var(--ink-2); }
-.code { position: relative; margin-top: 14px; } .code pre { padding: 20px 100px 20px 22px; border-radius: 22px; background: var(--card-2); box-shadow: inset 0 0 0 1px var(--line); font-size: 14px; line-height: 1.6; } .code .quiet { position: absolute; right: 12px; top: 12px; background: var(--paper); box-shadow: 0 0 0 1px var(--line); }
+.code { position: relative; margin-top: 14px; } .code + p { margin-top: 24px; } .code pre { padding: 20px 100px 20px 22px; border-radius: 22px; background: var(--card-2); box-shadow: inset 0 0 0 1px var(--line); font-size: 14px; line-height: 1.6; } .code .quiet { position: absolute; right: 12px; top: 12px; background: var(--paper); box-shadow: 0 0 0 1px var(--line); }
 #format { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 30px clamp(36px, 5vw, 88px); align-items: center; } #format .code { margin: 0; }
 #load { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); grid-template-rows: auto 1fr; gap: 22px clamp(36px, 5vw, 88px); } #load .aside { max-width: 33em; font-size: 16.5px; line-height: 1.55; color: var(--ink-2); }
 #load figure { grid-area: 1 / 2 / 3; padding: 26px 30px 28px; border-radius: 32px; background: var(--card-2); box-shadow: inset 0 0 0 1px var(--line); }

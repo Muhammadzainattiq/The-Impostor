@@ -2,9 +2,6 @@
 #   docker compose up --build
 # Then open http://localhost:8000. To let the agents work live, write a key in a file called .env first:
 # ADAPTION_API_KEY=your-key, NVIDIA_API_KEY=your-key, or both. Or your own AI: AI_URL, AI_KEY and AI_MODEL.
-#
-# To check a log without the page, and without a database:
-#   docker compose run --rm --no-deps -T app python -m impostor check - < log.json
 
 services:
   app:

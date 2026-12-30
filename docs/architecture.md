@@ -45,12 +45,10 @@ flowchart LR
 | `impostor/memory.py`, `answers.py`, `page.py` | What an agent has read and was asked to do, what it is told, and the gate's own page |
 | `impostor/logs.py` | Reads a company's log, in one of five formats |
 | `impostor/check.py`, `trace.py` | Checks such a log: the tests, the search for the line, the report, and where a wrong result went |
-| `impostor/relay.py`, `run.py` | `run`: listens to what a program says to its AI, and makes the log from it |
 | `impostor/checker.py`, `checks_api.py` | The checks as jobs on the server, and their web addresses |
-| `impostor/checkup.py` | The same check on the command line, without a server or a database |
 | `impostor/line.py` | A line of jobs that any number of servers share |
 | `impostor/score.py` | Compares the end of a round with the truth. Nothing else in the program does. |
-| `npm/impostor.js` | Starts the program with `npx`. The first time it makes a Python environment in the cache folder. |
+| `npm/impostor.js` | Starts the gate with `npx`. The first time it makes a Python environment in the cache folder. |
 | `web/` | The pages. Plain HTML, CSS and JavaScript, with no build step. |
 
 ## 1. The log is the only memory
@@ -173,7 +171,7 @@ The rounds show the idea on our own example. `check.py` does the same for agents
 
 **Against luck.** A small AI model isn't steady: with the same input it may be right twice and wrong once. Then a harmless line can look guilty only because the copies without it happened to be right. So the proof has to be stronger where the evidence is weaker. If the wrong account stands in the line itself, two copies on each side are enough. If the line only stands out, it takes three on each side, and if only the tests point at it, two more for every copy that stayed honest with the whole file. If two or more lines are left, each one is tried alone. We measured this with scripted agents that go wrong by chance, a few hundred times for each kind: a harmless line was named in up to 17% of the runs before this rule, and in at most 4.5% after it. For agents that go wrong every time, the right line is still found in 94 to 97%.
 
-**The book.** Every answer is a row in Postgres before the next question is asked. The program asks its book first and an AI second. So after a crash it simply starts from the top, runs through everything it already knows, and goes on at the first gap. On the command line the same book is in memory.
+**The book.** Every answer is a row in Postgres before the next question is asked. The program asks its book first and an AI second. So after a crash it simply starts from the top, runs through everything it already knows, and goes on at the first gap. In the gate the same book is in memory.
 
 ## 7. The gate
 
@@ -239,7 +237,7 @@ Every switch is a row in the log, so the page can show it.
 - Agents' answers and visitors' files are shown as text and never as HTML. The page allows no inline scripts and loads nothing from other sites.
 - A visitor's file has at most 2,000 characters and 40 lines, and characters nobody can see are taken out. A Word file is read in the browser, and only its text is sent. That includes words somebody made white or hidden, because an AI would read those too. A round with such a file is only shown to people who have its link.
 - Visitors are counted by a one-way hash of their address: 6 rounds an hour each, 150 a day in total, 5 in the line, 7 minutes a round. For logs it is 12 an hour each, 400 a day, 40 in the line, 5 minutes a check.
-- A company's log is only text to us. Nothing in it is run, and the copies that do its steps again have no tools: they fill in a form. A log has at most 400 KB and 60 steps. It is only shown to people who have its link, and it is deleted with everything about it after a day. A log that must not leave the house can be checked there with the same program.
+- A company's log is only text to us. Nothing in it is run, and the copies that do its steps again have no tools: they fill in a form. A log has at most 400 KB and 60 steps. It is only shown to people who have its link, and it is deleted with everything about it after a day. The gate is different: it runs on the company's own computer, and nothing comes to us.
 
 ## 11. What it costs, and how it grows
 
@@ -260,7 +258,7 @@ A check of a company's log costs about four calls for each step that had read a 
 
 All 800 reports were right. When the server was killed, 55 questions were still on their way or not yet written down, and only those were asked again.
 
-So the limit isn't the program but how many calls the AI service takes. Our demo runs on free and small accounts. That is why it does two rounds and four checks side by side, and why a visitor can send 12 logs an hour. On your own computers, with your own AI (`AI_URL`, `AI_KEY`, `AI_MODEL`), there is no such limit.
+So the limit isn't the program but how many calls the AI service takes. Our demo runs on free and small accounts. That is why it does two rounds and four checks side by side, and why a visitor can send 12 logs an hour. The gate has none of these limits: every company runs its own, with its own AI.
 
 ## 12. Another job
 
@@ -297,7 +295,7 @@ To check another team's work, nothing has to be changed: that is what chapter 6 
 
 The gate is tested with scripted agents and real programs on both sides: each verdict and what becomes of the call, both versions of MCP in all four combinations, a person who says yes, no or nothing, a ticket that is old, forged or used twice, the same payment at the same moment, a payment whose answer never comes, a server that doesn't start, two servers with the same tool, a wrong name in the settings, a turned agent that calls the thief's order its task, a line that the AI doesn't notice, and the page that nobody else may read.
 
-The check of a log has tests of its own: every log format, one value written in many ways, agents that go wrong every time and agents that only do so by chance, a crash after every single answer, a server that dies in the middle, three servers on one line, the limits, the links in the answer behind a proxy, the command line with its three ways to end, and the page that shows the report, row by row.
+The check of a log has tests of its own: every log format, one value written in many ways, agents that go wrong every time and agents that only do so by chance, a crash after every single answer, a server that dies in the middle, three servers on one line, the limits, the links in the answer behind a proxy, and the page that shows the report, row by row.
 
 Two more scripts use real AI models, so they aren't part of the test run:
 

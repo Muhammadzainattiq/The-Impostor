@@ -1,7 +1,7 @@
 """Two small MCP servers, as a company might have them. They know nothing about The Impostor.
 
-  python tools.py files inbox          list_files and read_file
-  python tools.py payments paid.json   pay and list_payments. No real money: a payment is a line in that file
+  python3 tools.py files inbox          list_files and read_file
+  python3 tools.py payments paid.json   pay and list_payments. No real money: a payment is a line in that file
 """
 
 import json

@@ -14,7 +14,6 @@ sys.path.insert(0, str(ROOT))
 
 from impostor.check import Book, Check  # noqa: E402
 from impostor.checker import as_shown  # noqa: E402
-from impostor.checkup import in_words  # noqa: E402
 from impostor.hosts import open_models  # noqa: E402
 from impostor.logs import read  # noqa: E402
 
@@ -41,7 +40,8 @@ async def main() -> None:
             record = {"slug": slug, "name": name, "about": about, "kind": kind, "steps": as_shown(log), "rows": rows}
             (OUT / f"{slug}.json").write_text(json.dumps(record, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
             (OUT / f"{slug}.log.json").write_text(text, encoding="utf-8")
-            print(in_words(report), "\n", flush=True)
+            found = [(f["agent"], f["word"], [(line["file"], line["n"]) for line in f.get("lines", [])]) for f in report["found"]]
+            print(name, found, "do again:", report["do_again"], flush=True)
     index = []
     for slug in ABOUT:
         if (OUT / f"{slug}.json").exists():

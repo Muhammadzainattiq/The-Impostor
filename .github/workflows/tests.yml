@@ -32,7 +32,6 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - run: pip install httpx
       - run: python tests/first_start.py
 
   docker:
@@ -61,6 +60,5 @@ jobs:
         run: |
           check=$($get/api/checks --data-binary @web/checked/refund-desk.log.json | cut -d '"' -f 4)
           $get/api/checks/$check | tee /dev/stderr | grep --quiet '"status"'
-          if echo '{}' | docker compose run --rm --no-deps -T app python -m impostor check -; then exit 1; else test $? = 2; fi
       - if: failure()
         run: docker compose logs

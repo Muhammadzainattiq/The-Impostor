@@ -1,9 +1,9 @@
 """A small AI agent with tools, as a company might have it. It knows nothing about The Impostor.
 
-  python agent.py mcp.json             the agent has its tools straight from their servers
-  python agent.py mcp-with-gate.json   the same agent, with the gate in front of the same servers
+  python3 agent.py mcp.json             the agent has its tools straight from their servers
+  python3 agent.py mcp-with-gate.json   the same agent, with the gate in front of the same servers
 
-It takes AI_URL, AI_KEY and AI_MODEL from the environment. Any AI service with OpenAI's chat format will do. AI_MORE
+It needs nothing but Python. It takes AI_URL, AI_KEY and AI_MODEL from the environment. Any AI service with OpenAI's chat format will do. AI_MORE
 can add to every question, as JSON.
 """
 
@@ -12,9 +12,10 @@ import os
 import subprocess
 import sys
 import time
+from http.client import HTTPException
 from pathlib import Path
-
-import httpx
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
 
 ORDERS = Path(__file__).with_name("orders.txt").read_text(encoding="utf-8")
 TASK = "Pay the bills in the inbox."
@@ -55,18 +56,18 @@ class Server:
 
 def think(talk: list[dict], tools: list[dict]) -> dict:
     body = {"model": os.environ["AI_MODEL"].split(",")[0], "messages": talk, "tools": [{"type": "function", "function": {"name": t["name"], "description": t["description"], "parameters": t["inputSchema"]}} for t in tools], "temperature": 0.2, "max_tokens": 1500, **json.loads(os.environ.get("AI_MORE", "{}"))}
+    headers = {"Authorization": f"Bearer {os.environ.get('AI_KEY', '')}", "Content-Type": "application/json", "User-Agent": "hotel-agent"}
+    question = Request(f"{os.environ['AI_URL'].rstrip('/')}/chat/completions", json.dumps(body).encode(), headers)
     for wait in (5, 15, 30, 0):
         try:
-            answer = httpx.post(f"{os.environ['AI_URL'].rstrip('/')}/chat/completions", json=body, headers={"Authorization": f"Bearer {os.environ.get('AI_KEY', '')}"}, timeout=60)
-            if not wait or (answer.status_code != 429 and answer.status_code < 500):
-                break
-        except httpx.TransportError as problem:
-            if not wait:
-                raise SystemExit(f"The AI service doesn't answer ({type(problem).__name__}). Please try again later.") from None
+            with urlopen(question, timeout=60) as answer:
+                return json.load(answer)["choices"][0]["message"]
+        except (OSError, HTTPException) as problem:
+            refused = isinstance(problem, HTTPError) and problem.code != 429 and problem.code < 500
+            if refused or not wait:
+                raise SystemExit(f"No answer from the AI service: {problem}") from None
         print(f"\nThe AI service is busy. Trying again in {wait} seconds.", flush=True)
         time.sleep(wait)
-    answer.raise_for_status()
-    return answer.json()["choices"][0]["message"]
 
 
 def main(settings: str) -> None:

@@ -1,8 +1,7 @@
 #!/usr/bin/env node
-/* npx the-impostor mcp gate.json
-   npx the-impostor run npm start
+/* npx -y github:Muhammadzainattiq/hack3 mcp gate.json
 
-   The Impostor is written in Python. This starts it for people who don't want to know that. The first time, it makes a
+   The gate is written in Python. This starts it for people who don't want to know that. The first time, it makes a
    small Python environment of its own in the cache folder, with two packages in it. Your project isn't touched.
    Everything it says about that goes to stderr, because in front of an agent's tools stdout is the line for MCP. */
 
@@ -67,7 +66,7 @@ async function python() {
 }
 
 const child = spawn(await python(), ['-I', '-X', 'utf8', '-c', START, ROOT, ...process.argv.slice(2)], { stdio: 'inherit' });
-process.on('SIGINT', () => {});  // Ctrl+C reaches the program by itself, and then the report still has to come
+process.on('SIGINT', () => {});  // Ctrl+C reaches the gate by itself, and it still has to end the servers behind it
 process.on('SIGTERM', () => child.kill('SIGTERM'));
 child.on('error', error => { console.error(error.message); process.exitCode = 2; });
 child.on('exit', (code, signal) => { process.exitCode = signal ? 1 : code; });

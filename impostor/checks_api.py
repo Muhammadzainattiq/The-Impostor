@@ -1,6 +1,4 @@
-"""The web addresses for checking a log. Sending a copy of a log to the first one is all a company has to do:
-
-    curl --data-binary @log.json https://…/api/checks
+"""The web addresses behind the page that checks a log. The page sends the log to the first one, /api/checks.
 
 The answer has a link for people and a link for programs. `?wait=60` holds the second one until the report is there.
 """
@@ -112,7 +110,7 @@ async def _body(request: Request) -> str:
     async for part in request.stream():
         raw += part
         if len(raw) > MOST_BYTES:
-            raise HTTPException(413, f"This log is larger than {MOST_BYTES // 1000} KB. Send a part of it, or check it on your own computer: there is no limit there.")
+            raise HTTPException(413, f"This log is larger than {MOST_BYTES // 1000} KB. Send a part of it.")
     try:
         return raw.decode("utf-8-sig")
     except UnicodeDecodeError as error:

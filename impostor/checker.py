@@ -24,7 +24,7 @@ IN_LINE = 40
 PER_HOUR = 12
 PER_DAY = 400
 MOST_TESTED = 20
-"""Steps we test in one log here. On the command line there is no such limit."""
+"""Steps we test in one log here."""
 
 
 class SavedBook(Book):
@@ -74,9 +74,9 @@ class Checker:
             if count["in_line"] >= IN_LINE:
                 raise NotNow("Many logs are waiting right now. Try again in a few minutes.")
             if count["own"] >= PER_HOUR:
-                raise NotNow(f"That was {PER_HOUR} logs in an hour. Come back a little later, or check it on your own computer: there is no limit there.")
+                raise NotNow(f"That was {PER_HOUR} logs in an hour. Come back a little later.")
             if count["today"] >= PER_DAY:
-                raise NotNow("Today's free AI calls are used up. Come back tomorrow, or check it on your own computer: there is no limit there.")
+                raise NotNow("Today's free AI calls are used up. Come back tomorrow.")
             cursor = await conn.execute("insert into impostor.checks (name, log, visitor) values (%s, %s, %s) returning id", (parsed.name, text, visitor))
             check_id = (await cursor.fetchone())["id"]
         self.line.wake()

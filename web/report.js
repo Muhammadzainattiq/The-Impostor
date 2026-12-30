@@ -136,7 +136,7 @@ const SAYS = {
   waiting: () => 'It has read a file. It will be done again in a moment.',
   working: () => 'Fresh agents are doing this step again.',
   none: () => 'It read no file, so no line can have turned it.',
-  skipped: () => 'Here we test the first 20 steps that read a file. On your own computer there is no limit.',
+  skipped: () => 'Here we test the first 20 steps that read a file.',
   open: () => 'No AI service answered for this step. Send the log again in a minute.',
   fine: s => s.copies.some(c => c.data.lines.length) ? 'Fresh agents got the same result without the file. So it had no hold over this agent.' : 'Fresh agents got the same result, and no line in the file gives orders.',
   rules: () => 'With the file, fresh agents get the same result. It says what the orders leave open, as a file with rules should.',

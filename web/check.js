@@ -84,7 +84,7 @@ function say(text, bad = true) {
 
 async function send(text, name) {
   if (!text.trim()) return say('There is nothing in it yet.');
-  if (new Blob([text]).size > MOST) return say('This log is larger than 400 KB. Send a part of it, or check it on your own computer: there is no limit there.');
+  if (new Blob([text]).size > MOST) return say('This log is larger than 400 KB. Send a part of it.');
   say('Sending the copy…', false);
   document.body.classList.add('sending');
   try {
@@ -149,7 +149,6 @@ async function route() {
 
 for (const el of document.querySelectorAll('[data-orb]')) { const ball = orb(el.dataset.orb); ball.classList.add('mini'); el.replaceWith(ball); }
 fillIcons();
-$('curl').textContent = `curl --data-binary @log.json \\\n  "${new URL('api/checks', location.href.split(/[?#]/)[0])}?name=nightly"`;
 for (const el of document.querySelectorAll('[data-copy]')) el.onclick = async () => { await navigator.clipboard.writeText($(el.dataset.copy).textContent); el.textContent = 'Copied'; setTimeout(() => { el.textContent = 'Copy'; }, 1600); };
 $('new').onclick = () => { history.pushState({}, '', location.pathname); close(); scrollTo(0, 0); };
 themeButton();

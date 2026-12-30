@@ -16,7 +16,7 @@ impostor = "impostor.__main__:main"
 packages = ["impostor"]
 
 [tool.setuptools.dynamic]
-# What the commands "run" and "check" need. The page and the server need requirements.txt, and are easiest with Docker.
+# What the gate needs. The page and the server need requirements.txt, and are easiest with Docker.
 dependencies = { file = ["requirements-command.txt"] }
 
 [tool.pytest.ini_options]

@@ -1,9 +1,10 @@
 """The Impostor finds the agent that a file has turned, and the line that did it.
 
-  python -m impostor mcp gate.json     stand between an agent and its tools, and check its payments before they go out
-  python -m impostor run npm start     check a program while it runs: nothing to change, no log to paste
-  python -m impostor check log.json    check a log
-  python -m impostor                   start the page and the server
+  npx -y github:Muhammadzainattiq/hack3 mcp gate.json
+      stand between an agent and its tools, and check its payments before they go out
+
+  python -m impostor
+      start the page and the server. This one needs the packages from requirements.txt
 """
 
 import importlib.util
@@ -17,14 +18,6 @@ def main() -> int:
             from .gate import main as mcp
 
             return mcp(words)
-        case ["run", *words]:
-            from .run import main as run
-
-            return run(words)
-        case ["check", *words]:
-            from .checkup import main as check
-
-            return check(words)
         case [] if importlib.util.find_spec("uvicorn"):
             return serve()
         case _:

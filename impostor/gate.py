@@ -1,6 +1,6 @@
 """A gate between an AI agent and its tools. It speaks MCP on both sides:
 
-  npx the-impostor mcp gate.json
+  npx -y github:Muhammadzainattiq/hack3 mcp gate.json
 
 An agent's program starts this in place of its MCP servers. The gate starts those servers itself, and the agent sees the
 same tools as before. It lets everything through and remembers what the agent has read. But a call that does something,
@@ -586,7 +586,7 @@ def main(words: list[str]) -> int:
         port, words = int(*named or [PORT]), words[:at] + words[at + 1 + len(named) :]
     if len(words) != 1 or words[0].startswith("-"):
         print(__doc__, file=sys.stderr)
-        return 2
+        return 0 if words in (["--help"], ["-h"]) else 2
     if not seats(os.environ):
         print("Set AI_URL, AI_KEY and AI_MODEL for the check, or ADAPTION_API_KEY or NVIDIA_API_KEY.", file=sys.stderr)
         return 2

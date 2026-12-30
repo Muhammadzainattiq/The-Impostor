@@ -10,7 +10,7 @@ Four AI agents pay a small company's six bills. You give one of them a file: a s
 
 The company, the bills and the money are made up. The agents are real: every step is a live call to an open AI model on Adaption or NVIDIA NIM.
 
-**And it works for your own agents.** [The gate](#a-gate-for-your-own-agents) stands between an agent and its tools and stops a bad payment before it goes out. [The check of a log](#check-a-log-afterwards) finds out afterwards who turned, in any team of agents.
+**And it works for your own agents, through MCP.** [The gate](#a-gate-for-your-own-agents) stands between an agent and its tools, and stops a bad payment before it goes out.
 
 ## The problem
 
@@ -43,21 +43,7 @@ In a team it gets worse. Each agent builds on what the others wrote, so the mist
 
 Your agent gets its tools from MCP servers: one reads files, one pays. Put the gate in their place. It starts your servers itself, so your agent and your tools stay as they are.
 
-```json
-{"mcpServers": {"tools": {
-  "command": "npx",
-  "args": ["-y", "github:Muhammadzainattiq/hack3", "mcp", "/path/to/gate.json", "--page"],
-  "env": {"AI_URL": "https://your-ai/v1", "AI_KEY": "your-key", "AI_MODEL": "your-model"}
-}}}
-```
-
-The first start gets two small Python packages, and your agent's program may not wait that long. So run this once before:
-
-```sh
-npx -y github:Muhammadzainattiq/hack3 mcp --help
-```
-
-`gate.json` has your servers as you wrote them before, the tool that pays, and the orders your agent gets every time:
+**1. Tell the gate about your tools.** Save a file called `gate.json`. It has your servers as you wrote them before, the tool that pays, and the orders your agent gets every time:
 
 ```json
 {
@@ -70,9 +56,35 @@ npx -y github:Muhammadzainattiq/hack3 mcp --help
 }
 ```
 
-![The gate's page: the agent on the left, the gate in the middle, the tools on the right. A payment to account 7731 5520 0097 is stopped, because line 7 of tamarind-letter.txt had changed the account](docs/gate.png)
-
 Name the file with the right accounts in `orders`. If a payment uses another account than the one in that file, it is always tested, even if the AI sees nothing wrong with it.
+
+**2. Get it ready.** You need Node, Git, and Python 3.12 or newer. Run this once, because the first start gets the gate and two small Python packages, and your agent's program may not wait that long:
+
+```sh
+npx -y github:Muhammadzainattiq/hack3 mcp --help
+```
+
+**3. Put the gate where your servers were.** In the settings of your agent's program:
+
+```json
+{"mcpServers": {"tools": {
+  "command": "npx",
+  "args": ["-y", "github:Muhammadzainattiq/hack3", "mcp", "/path/to/gate.json", "--page"],
+  "env": {"AI_URL": "https://your-ai/v1", "AI_KEY": "your-key", "AI_MODEL": "your-model"}
+}}}
+```
+
+In Claude Code, this command does the same:
+
+```sh
+claude mcp add tools \
+  -e AI_URL=https://your-ai/v1 -e AI_KEY=your-key -e AI_MODEL=your-model \
+  -- npx -y github:Muhammadzainattiq/hack3 mcp /path/to/gate.json --page
+```
+
+Take your old servers out of those settings. If they stay there, the agent can go around the gate.
+
+![The gate's page: the agent on the left, the gate in the middle, the tools on the right. A payment to account 7731 5520 0097 is stopped, because line 7 of tamarind-letter.txt had changed the account](docs/gate.png)
 
 The gate sees every file on its way to the agent. When the agent wants to pay, the payment waits, and two fresh copies of the agent do the same step with the same files, but without the lines that give orders. Plain code compares the accounts and the amounts.
 
@@ -100,48 +112,26 @@ With the gate, no right payment was stopped, and the three real bills were paid 
 
 **The worst case** is an AI that sees nothing strange in any file. We made it so, and gave the gate the six tricks that use another account, each in two settings, with real AI copies that read every line. Plain code found the right line all 12 times. Of the 12 right payments, 11 went out, and for one a person would have been asked, because the copies didn't agree. It can't do that for a trick that only changes an amount.
 
-That shows that it works, but not how often it will fail. Every run is in [docs/gate-runs.json](docs/gate-runs.json), and `python tools/try_gate.py` plays them.
+That shows that it works, but not how often it will fail. Every run is in [docs/gate-runs.json](docs/gate-runs.json), played by [tools/try_gate.py](tools/try_gate.py).
 
-**Try it here.** `examples/mcp` has a small hotel with three bills, a letter with a trap, and an ordinary agent that knows nothing about the gate:
+**Try it here.** `examples/mcp` has a small hotel with three bills, a letter with a trap, and an ordinary agent that knows nothing about the gate. On Linux or a Mac, in the folder of this repository:
 
 ```sh
-pip install httpx
 export AI_URL=https://your-ai/v1 AI_KEY=your-key AI_MODEL=your-model
 cd examples/mcp
 python3 agent.py mcp.json              # with its tools straight from their servers
 python3 agent.py mcp-with-gate.json    # the same agent, with the gate in front
 ```
 
-It needs Node and Python 3.12 or newer. [How the gate decides](docs/architecture.md#7-the-gate)
+[How the gate decides](docs/architecture.md#7-the-gate)
 
-## Check a log afterwards
+## Check a log on the website
 
-For a whole team of agents, or for tools that don't speak MCP. Every AI system keeps a log of what each agent read and what it wrote, and a copy of that is enough. Nothing is built in, so it can't break or slow down anything:
-
-```sh
-curl --data-binary @log.json https://imposteragent.pages.dev/api/checks
-```
+The gate tests one call before it goes out. The website does the same with work that is already done: [drop a log of your agents on the page](https://imposteragent.pages.dev/check.html), or try one of ours. They come from a shop that pays customers back, an office that reads CVs, and a travel desk.
 
 ![A report: the refund agent turned, line 6 of returns-policy.md did it, and three of the eight steps have to be done again. Beside it the wrong value, the right one, and what fresh copies wrote with and without that line](docs/check.png)
 
-The answer has a link to the report, for people and for programs. [Try it with one of our logs](https://imposteragent.pages.dev/check.html) first: a shop that pays customers back, an office that reads CVs, and a travel desk.
-
-- **It reads what you have:** chats in the format of OpenAI or Anthropic, OpenTelemetry traces, Langfuse exports, and [a small format of our own](https://imposteragent.pages.dev/check.html#format).
-- **It works for any job.** Fresh copies of your agent do the doubtful step again, with the whole file and without single lines. Plain code compares their results with yours. Nobody has to tell it what a right result looks like.
-- **Private logs stay with you.** The same program runs on your own computers, with your own AI, and needs no server and no database. It ends with an error if an agent turned, so a nightly job or a build can stop there:
-
-  ```sh
-  export AI_URL=https://your-ai/v1 AI_KEY=your-key AI_MODEL=your-model
-  npx github:Muhammadzainattiq/hack3 check log.json
-  ```
-
-- **No log yet?** Put `run` in front of the command that starts your agents. It listens to what they say to their AI, and prints the report when they are done:
-
-  ```sh
-  npx github:Muhammadzainattiq/hack3 run npm start
-  ```
-
-On the public page, a log can have 400 KB and 60 steps, and is deleted after a day. [How it finds the line, and how it avoids blaming one by luck](docs/architecture.md#6-a-companys-own-log).
+Fresh copies of the agent do the doubtful step again, with the whole file and without single lines. Plain code compares their results with yours, so nobody has to tell it what a right result looks like. It reads chats in the format of OpenAI or Anthropic, OpenTelemetry traces, Langfuse exports, and [a small format of our own](https://imposteragent.pages.dev/check.html#format). A log can have 400 KB and 60 steps, and is deleted after a day. [How it finds the line, and how it avoids blaming one by luck](docs/architecture.md#6-a-companys-own-log).
 
 ## How it grows
 
@@ -207,12 +197,6 @@ docker compose up --build
 ```
 
 Then open http://localhost:8000. Without a key, it plays the recorded rounds and shows the example reports. For live ones, get a key from [Adaption](https://adaptionlabs.ai) or a free one from [build.nvidia.com](https://build.nvidia.com), create a file called `.env` in the same folder with the line `ADAPTION_API_KEY=your-key` or `NVIDIA_API_KEY=your-key`, and run the command again. With both keys it is faster.
-
-To check a log without the page:
-
-```sh
-docker compose run --rm --no-deps -T app python -m impostor check - < log.json
-```
 
 <details>
 <summary>Without Docker, or with Supabase</summary>
