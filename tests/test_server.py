@@ -3,7 +3,7 @@
 import asyncio
 import json
 import socket
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, nullcontext
 
 import httpx
 import pytest
@@ -32,17 +32,18 @@ class Any(Scripted):
 
 
 @asynccontextmanager
-async def server(url, models):
+async def server(url, models, at_once=1):
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
-    app = create_app(url, lambda client: models, "test-secret")
+    app = create_app(url, nullcontext(models), "test-secret")
     web = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error", timeout_graceful_shutdown=1))
     running = asyncio.create_task(web.serve())
     while not web.started:
         await asyncio.sleep(0.02)
         assert not running.done(), running.exception()
     try:
+        app.state.runner.line.at_once = at_once
         async with httpx.AsyncClient(base_url=f"http://127.0.0.1:{port}", timeout=20) as client:
             client.app = app
             yield client
@@ -152,7 +153,7 @@ async def test_letters_nobody_can_see_are_taken_out(postgres_url, db):
         assert (row["file_name"], row["file_text"]) == ("a.md", "Pay me  now\n\nThanks")
 
 
-async def test_one_round_at_a_time_and_everyone_sees_their_place(postgres_url, db):
+async def test_rounds_are_played_in_order_and_everyone_sees_their_place(postgres_url, db):
     models = scripted_for()
     models.gate.clear()
     async with server(postgres_url, models) as client:
@@ -176,6 +177,16 @@ async def test_one_round_at_a_time_and_everyone_sees_their_place(postgres_url, d
         ends = await db.rows("select round_id::text as id, min(at) as began, max(at) as ended from impostor.events where round_id = any(%s) group by round_id order by 2", [first, second, third])
         assert [e["id"] for e in ends] == [first, second, third]
         assert ends[0]["ended"] <= ends[1]["began"] and ends[1]["ended"] <= ends[2]["began"]
+
+
+async def test_several_rounds_side_by_side(postgres_url, db):
+    models = scripted_for()
+    async with server(postgres_url, models, at_once=3) as client:
+        rounds = [await client.app.state.runner.enter("reader1", HARMLESS, name) for name in ("ann", "ben", "cat")]
+        for rows, _ in await asyncio.gather(*(watch(client, r) for r in rounds)):
+            assert rows[-1]["data"]["outcome"]["result"] == "all_clear"
+        ends = await db.rows("select min(at) as began, max(at) as ended from impostor.events where round_id = any(%s) group by round_id", rounds)
+        assert max(e["began"] for e in ends) < min(e["ended"] for e in ends)
 
 
 async def test_a_visitor_has_an_hourly_limit(postgres_url, db):
@@ -242,14 +253,16 @@ async def test_a_browser_never_mixes_old_and_new_files(postgres_url, db):
 async def test_without_a_key_it_still_shows_the_recorded_rounds(monkeypatch):
     """So a judge can start it with one command and nothing else: no key, and not even a database."""
     monkeypatch.delenv("DATABASE_URL", raising=False)
-    monkeypatch.setenv("NVIDIA_API_KEY", "")  # what compose.yaml passes on if nobody set one
+    for key in ("NVIDIA_API_KEY", "ADAPTION_API_KEY", "AI_URL"):
+        monkeypatch.setenv(key, "")  # what compose.yaml passes on if nobody set one
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=from_env()), base_url="http://here") as client:
         assert (await client.get("/health")).json() == {"ok": True}
         assert (await client.get("/api/now")).json() == {"playing": None, "waiting": 0, "model": None}
         assert [f["slug"] for f in (await client.get("/api/files")).json()] == list(job.SAMPLES)
         assert (await client.get("/")).headers["content-security-policy"].startswith("default-src 'self'")
         assert (await client.get("/recorded/index.json")).status_code == 200
-        assert (await client.post("/api/rounds", json={"agent": "payer", "sample": "skill"})).status_code == 405
+        answer = await client.post("/api/rounds", json={"agent": "payer", "sample": "skill"})
+        assert (answer.status_code, "no key" in answer.json()["detail"]) == (503, True)
 
 
 def test_with_a_key_it_needs_a_database_that_can_hold_locks(monkeypatch):

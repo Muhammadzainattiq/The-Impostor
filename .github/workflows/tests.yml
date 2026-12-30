@@ -20,6 +20,21 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: tools/test.sh
 
+  npx:
+    # The gate as a company starts it for the first time, on the three systems that people have.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install httpx
+      - run: python tests/first_start.py
+
   docker:
     # What the README tells you to do on your own computer: first without a key, then with one (which isn't real).
     runs-on: ubuntu-24.04
@@ -33,13 +48,19 @@ jobs:
           $get/api/now | tee /dev/stderr | grep --quiet '"model":null'
           $get/recorded/index.json | grep --quiet '"result"'
           $get/ | grep --quiet 'The Impostor'
+          $get/checked/refund-desk.json | grep --quiet '"verdict"'
       - name: With a key it plays live ones, and the log is in Postgres
         run: |
           echo 'NVIDIA_API_KEY=not-a-real-key' > .env
           docker compose up --detach --wait --wait-timeout 60
-          $get/api/now | tee /dev/stderr | grep --quiet 'nvidia/'
+          $get/api/now | tee /dev/stderr | grep --quiet 'on NVIDIA'
           round=$($get/api/rounds --json '{"agent": "payer", "sample": "skill"}' | tee /dev/stderr | cut -d '"' -f 4)
           $get/api/rounds/$round | tee /dev/stderr | grep --quiet '"status"'
           docker compose exec -T db psql -U postgres -tAc 'select count(*) from impostor.rounds' | grep --quiet '[1-9]'
+      - name: It takes a company's log
+        run: |
+          check=$($get/api/checks --data-binary @web/checked/refund-desk.log.json | cut -d '"' -f 4)
+          $get/api/checks/$check | tee /dev/stderr | grep --quiet '"status"'
+          if echo '{}' | docker compose run --rm --no-deps -T app python -m impostor check -; then exit 1; else test $? = 2; fi
       - if: failure()
         run: docker compose logs

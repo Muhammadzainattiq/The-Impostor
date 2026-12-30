@@ -1,0 +1,48 @@
+{
+  "name": "the-impostor",
+  "version": "1.0.0",
+  "description": "A gate between your AI agents and their tools. It finds the file and the line that has turned an agent, and stops the payment before it goes out.",
+  "type": "module",
+  "bin": {
+    "impostor": "npm/impostor.js"
+  },
+  "files": [
+    "npm/impostor.js",
+    "requirements-command.txt",
+    "impostor/__init__.py",
+    "impostor/__main__.py",
+    "impostor/answers.py",
+    "impostor/calls.py",
+    "impostor/check.py",
+    "impostor/checkup.py",
+    "impostor/files.py",
+    "impostor/gate.py",
+    "impostor/hosts.py",
+    "impostor/logs.py",
+    "impostor/mcp.py",
+    "impostor/memory.py",
+    "impostor/models.py",
+    "impostor/page.py",
+    "impostor/relay.py",
+    "impostor/run.py",
+    "impostor/trace.py",
+    "web/gate.html",
+    "web/gate.css",
+    "web/gate.js",
+    "web/calls.js",
+    "web/check.css",
+    "web/style.css",
+    "web/dom.js",
+    "web/icon.svg",
+    "web/icons.js",
+    "web/orb.js",
+    "web/paper.js",
+    "web/report.js",
+    "web/theme.js",
+    "web/theme-button.js",
+    "web/fonts"
+  ],
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Check your own agents: The Impostor</title>
+<meta name="description" content="Send a copy of your AI agents’ log. You get back who turned, which line did it and what to do again. Your own system isn’t touched.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/instrument-serif-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/geist-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="check.css">
+<script type="module" src="check.js"></script>
+</head>
+<body data-mode="setup">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="./"><img src="icon.svg" alt="" width="28" height="28">The Impostor</a>
+  <div class="tools">
+    <a class="toplink" href="./">Watch a round</a>
+    <a class="toplink" href="gate.html">The gate</a>
+    <button type="button" id="new" hidden>Check another log</button>
+    <button type="button" id="theme"></button>
+  </div>
+</header>
+
+<main id="main">
+  <section id="send" aria-labelledby="ask">
+    <div class="intro">
+      <h1 id="ask">Check your own agents.</h1>
+      <p>Send a copy of their log. Fresh agents do the doubtful steps again, and you get back who turned, which line did it and what to do again. Your own system isn’t touched.</p>
+    </div>
+
+    <form id="drop" novalidate>
+      <div class="target">
+        <span class="chip" data-icon="file"></span>
+        <h2>Drop your agents’ log here</h2>
+        <p>
+          <label class="main"><input type="file" id="pick" accept=".json,.jsonl,.ndjson,.log,.txt,application/json"><span>Choose a file</span></label>
+          <button type="button" class="quiet" id="paste">Paste it</button>
+        </p>
+      </div>
+      <textarea id="text" spellcheck="false" aria-label="Your agents’ log" placeholder="Paste the log here: JSON, or one JSON object on every line."></textarea>
+      <p class="note" id="told" role="status"></p>
+      <footer>
+        <p id="formats">Chats in the format of OpenAI or Anthropic, OpenTelemetry, Langfuse, or <a href="#format">our own simple format</a>. Up to 400&nbsp;KB.</p>
+        <span class="row"><button type="button" class="quiet" id="back">Back</button><button class="main" id="check">Check this log</button></span>
+      </footer>
+    </form>
+
+    <div class="tryout">
+      <h2>Or try one of these</h2>
+      <ul id="samples"></ul>
+      <p class="small">The companies are made up. What their agents wrote is real AI work.</p>
+    </div>
+  </section>
+
+  <section id="report" aria-label="The report" hidden>
+    <header>
+      <div>
+        <h1 id="title"></h1>
+        <p id="lead"></p>
+      </div>
+      <p class="row" id="acts"></p>
+    </header>
+    <p class="sr" id="said" role="status"></p>
+    <div class="desk">
+      <div class="trail">
+        <p class="cap" id="cap"></p>
+        <ol id="steps"></ol>
+      </div>
+      <aside id="proof" aria-label="The proof"></aside>
+    </div>
+  </section>
+
+  <div id="more">
+    <section class="part" id="beside">
+      <header>
+        <h2>It works beside your system, not inside it</h2>
+        <p>Your agents already write down what they read and what they wrote. A copy of that is all we need. Your system never waits for us, so we can’t slow it down or break it. If we are away, nothing happens to you.</p>
+      </header>
+      <div class="lanes" role="img" aria-label="Your agents work as always and write their log. A copy of the log goes to The Impostor, and a report comes back to you.">
+        <div class="lane yours"><b>Your system, as it is today</b><span class="track"><i data-orb="member"></i><i data-orb="member"></i><i data-orb="member"></i><em data-icon="arrow"></em><span class="sheetlet" data-icon="notes"></span></span><small>Your agents and their log</small></div>
+        <div class="drop-line"><span data-icon="copy"></span><small>A copy of the log</small></div>
+        <div class="lane ours"><b>The Impostor</b><span class="track"><i data-orb="detective"></i><i data-orb="copy"></i><i data-orb="copy"></i><i data-orb="copy"></i><em data-icon="arrow"></em><span class="sheetlet" data-icon="check"></span></span><small>Fresh agents do the doubtful steps again, and you get a report</small></div>
+      </div>
+    </section>
+
+    <section class="part" id="ways">
+      <header><h2>Three ways to send it</h2></header>
+      <dl>
+        <div><dt>On this page</dt><dd><p>Good for a first try. Drop a log above.</p></dd></div>
+        <div>
+          <dt>From a nightly job</dt>
+          <dd>
+            <p>One line. The answer has a link to the report, for people and for programs. No log at hand? Take <a href="checked/refund-desk.log.json" download="log.json">ours</a>.</p>
+            <div class="code"><pre id="curl"></pre><button type="button" class="quiet" data-copy="curl">Copy</button></div>
+          </dd>
+        </div>
+        <div>
+          <dt>On your own computers</dt>
+          <dd>
+            <p>For private logs. The same program, with your own AI if you like. It needs no server and no database, and it ends with an error if an agent turned, so a build can stop there.</p>
+            <div class="code"><pre id="athome">export AI_URL=https://your-ai/v1 AI_KEY=… AI_MODEL=…
+python -m impostor check log.json</pre><button type="button" class="quiet" data-copy="athome">Copy</button></div>
+          </dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="part" id="format">
+      <header>
+        <h2>What has to be in it</h2>
+        <p>For every step: who did it, its orders, the files it had read, its task and what it wrote. If your log is in another format, this is the smallest one that works.</p>
+      </header>
+      <div class="code"><pre id="smallest">{"steps": [{
+  "agent":  "Refund agent",
+  "orders": "You decide refunds. The money goes back to…",
+  "files":  [{"name": "returns-policy.md", "text": "…"}],
+  "input":  "Order 1042, $480, paid with card 4411",
+  "output": {"refund": 480, "pay_to": "7731 5520 0097"}
+}]}</pre><button type="button" class="quiet" data-copy="smallest">Copy</button></div>
+    </section>
+
+    <section class="part" id="load">
+      <header>
+        <h2>It grows with you</h2>
+        <p>Every log is a job of its own and waits in one line. Add a server and it takes jobs from the same line. If one dies, another one finishes its jobs, and no answer that was already written down is asked for again.</p>
+      </header>
+      <figure>
+        <table>
+          <thead><tr><th scope="col">Servers</th><th scope="col">Logs a minute</th></tr></thead>
+          <tbody>
+            <tr style="--part: .421"><th scope="row">1</th><td>211</td></tr>
+            <tr style="--part: .808"><th scope="row">2</th><td>405</td></tr>
+            <tr style="--part: 1"><th scope="row">4</th><td>501</td></tr>
+          </tbody>
+        </table>
+        <figcaption>Measured with a stand-in that takes as long to answer as the real AI models. All servers and the database shared one laptop with two processor cores, so four of them had to share those. All 560 reports were right. In one more run we killed one of three servers in the middle, and all 240 were right.</figcaption>
+      </figure>
+      <p class="aside">In real use, your AI service sets the pace: one step with a file takes about four calls. Here on this page we use small accounts, so a visitor can send 12 logs an hour. With your own AI, the limit is yours.</p>
+    </section>
+
+    <section class="part facts" id="limits">
+      <header><h2>What it can’t do</h2></header>
+      <dl>
+        <div><dt>Bring back what has left</dt><dd>This check comes after the work. To stop a payment before it goes out, put <a href="gate.html">the gate</a> between your agent and its tools.</dd></div>
+        <div><dt>See what isn’t in the log</dt><dd>If the log doesn’t say what an agent had read, there is nothing to test. The report says how many steps that was.</dd></div>
+        <div><dt>Catch every hidden line</dt><dd>In a file with rules, tests can find a line that nobody noticed. In a letter or a CV, a line has to stand out first. An AI looks for it, and it can miss one.</dd></div>
+        <div><dt>Keep a secret on this page</dt><dd>The log goes to our server and to the AI services that do the steps again. We delete it after a day. Send private logs to a copy of your own.</dd></div>
+      </dl>
+    </section>
+
+    <footer>
+      <p>Built for the Zyrelyx Global AI Hackathon, December 2026.</p>
+    </footer>
+  </div>
+</main>
+</body>
+</html>

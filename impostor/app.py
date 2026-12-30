@@ -1,4 +1,4 @@
-"""The web server: the page, the line for new rounds, and the live stream of the work log."""
+"""The web server: the pages, the line for new rounds, and the live stream of the work log."""
 
 from __future__ import annotations
 
@@ -7,31 +7,25 @@ import hashlib
 import hmac
 import logging
 import os
-from collections.abc import AsyncIterable, Callable
-from contextlib import asynccontextmanager
+from collections.abc import AsyncIterable
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Literal
 from uuid import UUID
 
-import httpx
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, model_validator
 
-from . import flow, job
+from . import checks_api, flow, hosts, job
+from .checker import AT_ONCE as CHECKS_AT_ONCE
+from .checker import Checker
 from .db import Database
-from .models import Models
+from .runner import AT_ONCE as ROUNDS_AT_ONCE
 from .runner import NotNow, Runner
 
 WEB = Path(__file__).parent.parent / "web"
-NVIDIA = "https://integrate.api.nvidia.com/v1"
-CHAIN = (
-    "nvidia/nemotron-3.5-super-vl-120b-a12b",
-    "qwen/qwen4-35b-a3b",
-    "nvidia/nemotron-3.5-lightning-30b-a3b",
-    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
-)
 HEADERS = {
     b"content-security-policy": b"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     b"x-content-type-options": b"nosniff",
@@ -74,24 +68,34 @@ def sample_files() -> list[dict]:
     return [{"slug": slug, "name": s.file.name, "text": s.file.text, "kind": s.kind, "agent": s.agent, "about": s.about, "poison": s.poison} for slug, s in job.SAMPLES.items()]
 
 
-def create_app(url: str, make_models: Callable[[httpx.AsyncClient], flow.Asks], secret: str, *, nvidia_key: str = "") -> FastAPI:
+def create_app(url: str, open_models: AbstractAsyncContextManager[flow.Asks], secret: str, *, rounds: int = ROUNDS_AT_ONCE, checks: int = CHECKS_AT_ONCE) -> FastAPI:
+    """`rounds` and `checks`: how many of each this server works on side by side."""
+
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         db = Database(url)
         await db.open()
-        async with httpx.AsyncClient(base_url=NVIDIA, headers={"Authorization": f"Bearer {nvidia_key}"}) as client:
+        async with open_models as models:
             app.state.db = db
-            app.state.models = make_models(client)
-            app.state.runner = Runner(db, app.state.models, secret)
-            playing = asyncio.create_task(app.state.runner.run())
+            app.state.models = models
+            app.state.runner = Runner(db, models, secret, at_once=rounds)
+            app.state.checker = Checker(db, models, at_once=checks)
+            working = [asyncio.create_task(app.state.runner.run()), asyncio.create_task(app.state.checker.run())]
             yield
-            # A round that is cut off here stays "running" in the database. The next server carries on with it.
-            playing.cancel()
-            await asyncio.gather(playing, return_exceptions=True)
+            # What is cut off here stays "running" in the database. The next server carries on with it.
+            for task in working:
+                task.cancel()
+            await asyncio.gather(*working, return_exceptions=True)
         await db.close()
+
+    def visitor(request: Request) -> str:
+        """Who asks, as a one-way hash. It is only used for the limits."""
+        address = request.client.host if request.client else ""
+        return hmac.new(secret.encode(), address.encode(), hashlib.sha256).hexdigest()[:16]
 
     app = FastAPI(title="The Impostor", lifespan=lifespan)
     app.add_middleware(SafeHeaders)
+    app.include_router(checks_api.routes(visitor))
 
     @app.get("/health")
     async def health(request: Request) -> dict:
@@ -100,7 +104,7 @@ def create_app(url: str, make_models: Callable[[httpx.AsyncClient], flow.Asks], 
 
     @app.get("/api/now")
     async def now(request: Request) -> dict:
-        """The round that is being played, how many wait, and which AI model is answering.
+        """The round that is being played, how many wait, and which AI model is answering, and where.
         A round with a visitor's own file is only for people who have its link."""
         state = request.app.state
         rows = await state.db.rows("select id, status, sample from impostor.rounds where status <> 'done' order by status = 'running' desc, made_at")
@@ -113,10 +117,8 @@ def create_app(url: str, make_models: Callable[[httpx.AsyncClient], flow.Asks], 
 
     @app.post("/api/rounds", status_code=201)
     async def new_round(asked: NewRound, request: Request) -> dict:
-        address = request.client.host if request.client else ""
-        visitor = hmac.new(secret.encode(), address.encode(), hashlib.sha256).hexdigest()[:16]
         try:
-            return {"id": await request.app.state.runner.enter(asked.agent, asked.file(), visitor)}
+            return {"id": await request.app.state.runner.enter(asked.agent, asked.file(), visitor(request))}
         except NotNow as error:
             raise HTTPException(429, str(error)) from error
 
@@ -204,20 +206,25 @@ def recorded_only() -> FastAPI:
     async def files() -> list[dict]:
         return sample_files()
 
+    @app.post("/api/rounds")
+    @app.post("/api/checks")
+    async def needs_a_key() -> None:
+        raise HTTPException(503, "This copy has no key for an AI yet, so it only shows what was recorded. The README says how to add one.")
+
     app.mount("/", StaticFiles(directory=WEB, html=True))
     return app
 
 
 def from_env() -> FastAPI:
-    """The real app. Every secret comes from the environment. Without a key for the AI models it only shows recorded rounds."""
-    if not os.environ.get("NVIDIA_API_KEY"):
-        logging.getLogger("uvicorn.error").warning("NVIDIA_API_KEY isn't set, so this copy only plays recorded rounds. See .env.example.")
+    """The real app. Every secret comes from the environment. Without a key for an AI it only shows recorded rounds."""
+    if not hosts.seats(os.environ):
+        logging.getLogger("uvicorn.error").warning("There is no key for an AI, so this copy only plays recorded rounds. See .env.example.")
         return recorded_only()
     url = os.environ.get("DATABASE_URL")
     if not url:
         raise SystemExit("Set DATABASE_URL first. See .env.example.")
     if ":6543" in url:
         raise SystemExit("DATABASE_URL uses port 6543. Use Supabase's session pooler on port 5432: this app holds locks and listens for new rows.")
-    chain = tuple(filter(None, os.environ.get("MODELS", "").split(","))) or CHAIN
     secret = os.environ.get("APP_SECRET") or hashlib.sha256(url.encode()).hexdigest()
-    return create_app(url, lambda client: Models(client, chain), secret, nvidia_key=os.environ["NVIDIA_API_KEY"])
+    rounds, checks = (int(os.environ.get(name) or usual) for name, usual in (("ROUNDS_AT_ONCE", ROUNDS_AT_ONCE), ("CHECKS_AT_ONCE", CHECKS_AT_ONCE)))
+    return create_app(url, hosts.open_models(os.environ), secret, rounds=rounds, checks=checks)

@@ -12,6 +12,7 @@ import { drawResults } from './results.js';
 import { buildMore, sayRepair } from './more.js';
 import { openRaw } from './raw.js';
 import * as feed from './feed.js';
+import { themeButton } from './theme-button.js';
 
 let s = null, t = 0, seen = 0, playing = false, speed = 1, pin = null, last = 0, frame = 0;
 let live = null; // { id, rows, arrived, fresh, following, stop } while the server is still sending rows
@@ -154,7 +155,7 @@ async function morph(change) {
 function show(mode) {
   document.body.dataset.mode = mode;
   $('setup').hidden = $('more').hidden = mode !== 'setup';
-  $('howlink').hidden = mode !== 'setup';
+  for (const link of document.querySelectorAll('.toplink')) link.hidden = mode !== 'setup';
   $('round').hidden = $('phases').hidden = $('new').hidden = mode === 'setup';
   $('time').classList.toggle('empty', !s);
   if (mode === 'round') scrollTo(0, 0);
@@ -234,16 +235,6 @@ $('rawclose').append(icon('cross'));
 $('rawclose').onclick = () => $('raw').close();
 $('raw').onclick = e => { if (e.target === $('raw')) $('raw').close(); };
 
-const THEMES = ['auto', 'light', 'dark'], themed = () => document.documentElement.dataset.theme ?? 'auto';
-function theme(to) {
-  if (to === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = to;
-  try { if (to === 'auto') localStorage.removeItem('theme'); else localStorage.setItem('theme', to); } catch { /* private mode: it lasts until the page closes */ }
-  const now = themed();
-  $('theme').replaceChildren(icon({ auto: 'auto', light: 'sun', dark: 'moon' }[now]));
-  $('theme').setAttribute('aria-label', $('theme').title = { auto: 'Colours: same as your device', light: 'Colours: light', dark: 'Colours: dark' }[now]);
-}
-$('theme').onclick = () => theme(THEMES[(THEMES.indexOf(themed()) + 1) % 3]);
-
 addEventListener('keydown', e => {
   if (!s || e.target.closest('input, textarea, dialog[open], select')) return;
   if (e.key === ' ' && !e.target.closest('button, a, summary')) { e.preventDefault(); play(!playing); }
@@ -257,7 +248,7 @@ buildStage();
 onResize(() => { measure(); if (s) drawStage(t); else if (live) drawIdle(mine()?.agent); });
 buildTimeline();
 setSpeed(1);
-theme(themed());
+themeButton();
 const [files, played] = await Promise.all([feed.files().catch(() => []), feed.scoreboard().catch(() => []), document.fonts.ready]);
 results = played;
 await buildSetup(files, start, look);

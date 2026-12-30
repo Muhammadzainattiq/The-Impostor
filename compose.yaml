@@ -1,13 +1,22 @@
 # The whole app on your own computer, with its own Postgres. No Supabase needed.
 #   docker compose up --build
-# Then open http://localhost:8000. For live rounds, write NVIDIA_API_KEY=your-key in a file called .env first.
+# Then open http://localhost:8000. To let the agents work live, write a key in a file called .env first:
+# ADAPTION_API_KEY=your-key, NVIDIA_API_KEY=your-key, or both. Or your own AI: AI_URL, AI_KEY and AI_MODEL.
+#
+# To check a log without the page, and without a database:
+#   docker compose run --rm --no-deps -T app python -m impostor check - < log.json
 
 services:
   app:
     build: .
     ports: ["127.0.0.1:8000:8000"]
     environment:
+      ADAPTION_API_KEY: ${ADAPTION_API_KEY:-}
       NVIDIA_API_KEY: ${NVIDIA_API_KEY:-}
+      AI_URL: ${AI_URL:-}
+      AI_KEY: ${AI_KEY:-}
+      AI_MODEL: ${AI_MODEL:-}
+      AI_PER_MINUTE: ${AI_PER_MINUTE:-}
       DATABASE_URL: postgresql://postgres:only-on-this-computer@db:5432/postgres
       APP_SECRET: only-on-this-computer
     depends_on:

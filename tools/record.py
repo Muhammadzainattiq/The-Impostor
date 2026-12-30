@@ -16,15 +16,13 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-import httpx
-
 ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT))
 
 from impostor import job  # noqa: E402
-from impostor.app import CHAIN, NVIDIA, sample_files  # noqa: E402
+from impostor.app import sample_files  # noqa: E402
 from impostor.db import Database  # noqa: E402
-from impostor.models import Models  # noqa: E402
+from impostor.hosts import open_models  # noqa: E402
 from impostor.runner import Runner  # noqa: E402
 
 OUT = ROOT / "web" / "recorded"
@@ -93,8 +91,7 @@ async def main() -> None:
     wanted = wanted or [n for n in range(1, len(ROUNDS) + 1) if not (OUT / f"{n:02}.json").exists()]
     db = Database(local_postgres("recorder"))  # its own database, or a running app would pick up these rounds too
     await db.open()
-    async with httpx.AsyncClient(base_url=NVIDIA, headers={"Authorization": f"Bearer {os.environ['NVIDIA_API_KEY']}"}) as client:
-        models = Models(client, CHAIN)
+    async with open_models(os.environ) as models:
         runner = Runner(db, models, "recorder")
         for number in wanted:
             began = time.monotonic()
@@ -105,7 +102,7 @@ async def main() -> None:
                 trace(record)
             else:
                 save(record)
-            print(f"    {time.monotonic() - began:.0f} s, {models.calls} calls so far, {models.busy} busy, {models.twice} sent twice", flush=True)
+            print(f"    {time.monotonic() - began:.0f} s, {models.calls} calls so far, {models.busy} busy, {models.twice} sent twice, {dict(models.sent_to)}", flush=True)
     await db.close()
 
 

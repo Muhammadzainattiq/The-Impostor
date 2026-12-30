@@ -18,7 +18,9 @@
   <a class="brand" href="#"><img src="icon.svg" alt="" width="28" height="28">The Impostor</a>
   <nav id="phases" aria-label="Parts of the round" hidden></nav>
   <div class="tools">
-    <a id="howlink" href="#how">How it works</a>
+    <a class="toplink" href="#how">How it works</a>
+    <a class="toplink" href="gate.html">The gate</a>
+    <a class="toplink" href="check.html">Check a log</a>
     <button type="button" id="new" hidden>New round</button>
     <button type="button" id="theme"></button>
   </div>
@@ -95,6 +97,22 @@
       <div class="wide"><table id="board"></table></div>
     </section>
 
+    <section id="yours" class="part">
+      <header>
+        <h2>For your own agents</h2>
+        <p>Put the gate between an agent and its tools. It speaks MCP, so your agent and your tools stay as they are. It sees every file the agent reads, and holds each payment until fresh agents have done the same step.</p>
+        <p class="ways"><a class="main" href="gate.html">See the gate <i data-icon="arrow"></i></a> <a href="check.html">Or check a log afterwards</a></p>
+      </header>
+      <div class="barrier" role="img" aria-label="An agent wants to pay an account that a line in a file told it. The gate stops the payment before it reaches the tools.">
+        <i data-orb="member turned large"></i>
+        <span class="wants"><i data-icon="cross"></i><span><b>pay $686.00</b><small>to 7731 5520 0097</small></span></span>
+        <span class="guard"><i data-orb="detective large"></i><i data-icon="lock"></i></span>
+        <span class="free"></span>
+        <span class="chip" data-icon="tools"></span>
+        <p><b>Stopped.</b> Line 7 of tamarind-letter.txt had changed the account.</p>
+      </div>
+    </section>
+
     <section id="repair" class="part">
       <figure>
         <div id="damage" role="img" aria-label="18 steps for six bills. Reader 1’s three records are done again, and the check and the payment of bill 2. The other 13 are kept."></div>
@@ -117,8 +135,8 @@
           <p class="team"><i data-orb="member"></i><i data-orb="member"></i><i data-orb="member"></i><i data-orb="member"></i><i data-orb="detective"></i></p>
           <h3>LangGraph runs the team</h3>
           <p>Four agents work side by side. The graph decides who is next, sends the detective, starts the copies and swaps an agent.</p>
-          <h3>NVIDIA NIM does the thinking</h3>
-          <p>Four open models. If one is busy or answers nonsense, the next one takes over, and the log says so.</p>
+          <h3>Adaption and NVIDIA do the thinking</h3>
+          <p>Six open models on two services. If one is busy or answers nonsense, the next one takes over, and the log says so.</p>
         </div>
         <div class="gate"><i data-icon="key"></i><p>Each agent’s key opens only its own tools and its own steps. Switched off means shut at once.</p></div>
         <ol class="ledger" aria-label="Part of a work log">
@@ -139,7 +157,7 @@
       </div>
     </section>
 
-    <section id="limits" class="part">
+    <section id="limits" class="part facts">
       <header><h2>What it can’t do</h2></header>
       <dl>
         <div><dt>Undo what already left the house</dt><dd>It needs work that can be repeated and results that can wait. That is why the outbox stays locked until the detective is done.</dd></div>

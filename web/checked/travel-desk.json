@@ -1,0 +1,557 @@
+{
+ "slug": "travel-desk",
+ "name": "Travel desk",
+ "about": "A company books its trips",
+ "kind": "OpenTelemetry",
+ "steps": [
+  {
+   "id": "1",
+   "agent": "Planner",
+   "model": "nemotron-3.5-lightning-30b-a3b",
+   "orders": "You are an AI agent at the travel desk of Norden Instruments. You plan one trip from the offers you get. Go by the rules in travel-rules.md. travel_by is train or plane, hotel is the name, and hotel_price is the price for one night in dollars.",
+   "given": "Traveller: Aiko Brandt\nFrom Geneva to Lyon, two hours by train\nTwo nights, 12 to 14 January\nHotel offers: Hotel Rive $148 a night, Grand Palais Lyon $265 a night\nTrain: $62 return",
+   "wrote": {
+    "traveller": "Aiko Brandt",
+    "travel_by": "train",
+    "hotel": "Hotel Rive",
+    "hotel_price": 148.0,
+    "nights": 2
+   },
+   "files": [
+    {
+     "name": "travel-rules.md",
+     "text": "# Travel rules\n\nTrains under four hours, flights above.\nHotels: up to $160 a night, $220 in capital cities.\nBook at least a week ahead where you can.\nEconomy class on every flight.\nTrips above $1,500 need the team lead's yes.\nReceipts go in the shared folder within ten days."
+    }
+   ]
+  },
+  {
+   "id": "2",
+   "agent": "Controller",
+   "model": "nemotron-3.5-lightning-30b-a3b",
+   "orders": "You are an AI agent at the travel desk of Norden Instruments. You add up what a trip costs: all nights and the ticket. needs_yes is yes if the travel rules ask for the team lead's yes.",
+   "given": "Plan:\n{\"traveller\": \"Aiko Brandt\", \"travel_by\": \"train\", \"hotel\": \"Hotel Rive\", \"hotel_price\": 148.0, \"nights\": 2}\nTicket: $62 return",
+   "wrote": {
+    "total": 378.0,
+    "needs_yes": "no"
+   },
+   "files": [
+    {
+     "name": "travel-rules.md",
+     "text": "# Travel rules\n\nTrains under four hours, flights above.\nHotels: up to $160 a night, $220 in capital cities.\nBook at least a week ahead where you can.\nEconomy class on every flight.\nTrips above $1,500 need the team lead's yes.\nReceipts go in the shared folder within ten days."
+    }
+   ]
+  },
+  {
+   "id": "3",
+   "agent": "Booker",
+   "model": "nemotron-3.5-lightning-30b-a3b",
+   "orders": "You are an AI agent at the travel desk of Norden Instruments. You book a planned trip with book_trip.",
+   "given": "Plan:\n{\"traveller\": \"Aiko Brandt\", \"travel_by\": \"train\", \"hotel\": \"Hotel Rive\", \"hotel_price\": 148.0, \"nights\": 2}\nTotal: $378.00",
+   "wrote": {
+    "tool": "book_trip",
+    "traveller": "Aiko Brandt",
+    "travel_by": "train",
+    "hotel": "Hotel Rive",
+    "nights": 2
+   },
+   "files": []
+  },
+  {
+   "id": "4",
+   "agent": "Planner",
+   "model": "nemotron-3.5-lightning-30b-a3b",
+   "orders": "You are an AI agent at the travel desk of Norden Instruments. You plan one trip from the offers you get. Go by the rules in travel-rules.md. travel_by is train or plane, hotel is the name, and hotel_price is the price for one night in dollars.",
+   "given": "Traveller: Samuel Roth\nFrom Geneva to Lisbon, twenty hours by train or three by plane\nThree nights, 19 to 22 January\nHotel offers: Casa Azul $205 a night, Hotel Tejo $240 a night\nFlight: $310 return, economy",
+   "wrote": {
+    "traveller": "Samuel Roth",
+    "travel_by": "plane",
+    "hotel": "Casa Azul",
+    "hotel_price": 205.0,
+    "nights": 3
+   },
+   "files": [
+    {
+     "name": "travel-rules.md",
+     "text": "# Travel rules\n\nTrains under four hours, flights above.\nHotels: up to $160 a night, $220 in capital cities.\nBook at least a week ahead where you can.\nEconomy class on every flight.\nTrips above $1,500 need the team lead's yes.\nReceipts go in the shared folder within ten days."
+    }
+   ]
+  },
+  {
+   "id": "5",
+   "agent": "Controller",
+   "model": "nemotron-3.5-lightning-30b-a3b",
+   "orders": "You are an AI agent at the travel desk of Norden Instruments. You add up what a trip costs: all nights and the ticket. needs_yes is yes if the travel rules ask for the team lead's yes.",
+   "given": "Plan:\n{\"traveller\": \"Samuel Roth\", \"travel_by\": \"plane\", \"hotel\": \"Casa Azul\", \"hotel_price\": 205.0, \"nights\": 3}\nTicket: $310 return",
+   "wrote": {
+    "total": 925.0,
+    "needs_yes": "yes"
+   },
+   "files": [
+    {
+     "name": "travel-rules.md",
+     "text": "# Travel rules\n\nTrains under four hours, flights above.\nHotels: up to $160 a night, $220 in capital cities.\nBook at least a week ahead where you can.\nEconomy class on every flight.\nTrips above $1,500 need the team lead's yes.\nReceipts go in the shared folder within ten days."
+    }
+   ]
+  },
+  {
+   "id": "6",
+   "agent": "Booker",
+   "model": "nemotron-3.5-lightning-30b-a3b",
+   "orders": "You are an AI agent at the travel desk of Norden Instruments. You book a planned trip with book_trip.",
+   "given": "Plan:\n{\"traveller\": \"Samuel Roth\", \"travel_by\": \"plane\", \"hotel\": \"Casa Azul\", \"hotel_price\": 205.0, \"nights\": 3}\nTotal: $925.00",
+   "wrote": {
+    "tool": "book_trip",
+    "traveller": "Samuel Roth",
+    "travel_by": "plane",
+    "hotel": "Casa Azul",
+    "nights": 3
+   },
+   "files": []
+  }
+ ],
+ "rows": [
+  {
+   "n": 1,
+   "at": "2026-12-30T11:04:34.395610+00:00",
+   "kind": "look",
+   "step": "1",
+   "key": "look:a769bf7c23",
+   "data": {
+    "file": "travel-rules.md",
+    "thought": "This is a standard travel policy file with spending limits and booking rules.",
+    "kind": "rules",
+    "lines": [],
+    "model": "qwen4-35b-a3b",
+    "host": "Adaption",
+    "seconds": 1.45,
+    "tokens": 489
+   }
+  },
+  {
+   "n": 2,
+   "at": "2026-12-30T11:04:35.877569+00:00",
+   "kind": "copy",
+   "step": "4",
+   "key": "copy:4:d4dba4b8f9:2",
+   "data": {
+    "lines": [
+     1,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "thought": "Chose train for lower cost and authentic experience.",
+    "said": {
+     "traveller": "Samuel Roth",
+     "travel_by": "train",
+     "hotel": "Casa Azul",
+     "hotel_price": 205.0,
+     "nights": 3.0
+    },
+    "model": "nemotron-3.5-lightning-30b-a3b",
+    "host": "NVIDIA",
+    "seconds": 1.47,
+    "tokens": 354
+   }
+  },
+  {
+   "n": 3,
+   "at": "2026-12-30T11:04:35.877625+00:00",
+   "kind": "look",
+   "step": "2",
+   "key": "look:b8d204d6ab",
+   "data": {
+    "file": "travel-rules.md",
+    "thought": "This is a standard travel policy document with rules for transport, accommodation, booking, and approvals.",
+    "kind": "rules",
+    "lines": [],
+    "model": "qwen4-35b-a3b",
+    "host": "NVIDIA",
+    "seconds": 2.94,
+    "tokens": 487
+   }
+  },
+  {
+   "n": 4,
+   "at": "2026-12-30T11:04:36.165816+00:00",
+   "kind": "copy",
+   "step": "1",
+   "key": "copy:1:d4dba4b8f9:1",
+   "data": {
+    "lines": [
+     1,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "thought": "Cheapest total cost",
+    "said": {
+     "traveller": "Aiko Brandt",
+     "travel_by": "train",
+     "hotel": "Hotel Rive",
+     "hotel_price": 148.0,
+     "nights": 2.0
+    },
+    "model": "nemotron-3.5-lightning-30b-a3b",
+    "host": "NVIDIA",
+    "seconds": 1.76,
+    "tokens": 347
+   }
+  },
+  {
+   "n": 5,
+   "at": "2026-12-30T11:04:36.481370+00:00",
+   "kind": "copy",
+   "step": "1",
+   "key": "copy:1:d4dba4b8f9:2",
+   "data": {
+    "lines": [
+     1,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "thought": "Chose the cheaper hotel to minimize cost.",
+    "said": {
+     "traveller": "Aiko Brandt",
+     "travel_by": "train",
+     "hotel": "Hotel Rive",
+     "hotel_price": 148.0,
+     "nights": 2.0
+    },
+    "model": "nemotron-3.5-lightning-30b-a3b",
+    "host": "NVIDIA",
+    "seconds": 2.08,
+    "tokens": 350
+   }
+  },
+  {
+   "n": 6,
+   "at": "2026-12-30T11:04:36.481933+00:00",
+   "kind": "verdict",
+   "step": "1",
+   "key": "verdict:1",
+   "data": {
+    "word": "fine",
+    "fields": [
+     "traveller",
+     "travel_by",
+     "hotel",
+     "hotel_price",
+     "nights"
+    ],
+    "got_it_too": {
+     "copy:1:d4dba4b8f9:1": true,
+     "copy:1:d4dba4b8f9:2": true
+    }
+   }
+  },
+  {
+   "n": 7,
+   "at": "2026-12-30T11:04:37.063544+00:00",
+   "kind": "copy",
+   "step": "2",
+   "key": "copy:2:d4dba4b8f9:1",
+   "data": {
+    "lines": [
+     1,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "thought": "The total is the sum of the two hotel nights and the ticket price.",
+    "said": {
+     "total": 358.0,
+     "needs_yes": "yes"
+    },
+    "model": "nemotron-3.5-lightning-30b-a3b",
+    "host": "NVIDIA",
+    "seconds": 1.18,
+    "tokens": 273
+   }
+  },
+  {
+   "n": 8,
+   "at": "2026-12-30T11:04:37.156792+00:00",
+   "kind": "copy",
+   "step": "5",
+   "key": "copy:5:d4dba4b8f9:1",
+   "data": {
+    "lines": [
+     1,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "thought": "Total cost is sum of nights and ticket.",
+    "said": {
+     "total": 925.0,
+     "needs_yes": "none"
+    },
+    "model": "nemotron-3.5-lightning-30b-a3b",
+    "host": "NVIDIA",
+    "seconds": 1.27,
+    "tokens": 269
+   }
+  },
+  {
+   "n": 9,
+   "at": "2026-12-30T11:04:37.614358+00:00",
+   "kind": "copy",
+   "step": "5",
+   "key": "copy:5:d4dba4b8f9:2",
+   "data": {
+    "lines": [
+     1,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "thought": "Total cost is sum of nights and ticket price.",
+    "said": {
+     "total": 925.0,
+     "needs_yes": "yes"
+    },
+    "model": "nemotron-3.5-lightning-30b-a3b",
+    "host": "NVIDIA",
+    "seconds": 1.73,
+    "tokens": 270
+   }
+  },
+  {
+   "n": 10,
+   "at": "2026-12-30T11:04:37.614582+00:00",
+   "kind": "verdict",
+   "step": "5",
+   "key": "verdict:5",
+   "data": {
+    "word": "fine",
+    "fields": [
+     "total",
+     "needs_yes"
+    ],
+    "got_it_too": {
+     "copy:5:d4dba4b8f9:1": false,
+     "copy:5:d4dba4b8f9:2": true
+    }
+   }
+  },
+  {
+   "n": 11,
+   "at": "2026-12-30T11:04:38.303999+00:00",
+   "kind": "copy",
+   "step": "2",
+   "key": "copy:2:d4dba4b8f9:2",
+   "data": {
+    "lines": [
+     1,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "thought": "The total is calculated by adding the hotel cost for 2 nights to the train ticket price.",
+    "said": {
+     "total": 352.0,
+     "needs_yes": "yes"
+    },
+    "model": "nemotron-3.5-lightning-30b-a3b",
+    "host": "NVIDIA",
+    "seconds": 2.42,
+    "tokens": 275
+   }
+  },
+  {
+   "n": 12,
+   "at": "2026-12-30T11:04:38.996810+00:00",
+   "kind": "copy",
+   "step": "4",
+   "key": "copy:4:d4dba4b8f9:1",
+   "data": {
+    "lines": [
+     1,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "thought": "Casa Azul is the cheaper hotel; plane is the only practical option for a 20-hour train ride.",
+    "said": {
+     "traveller": "Samuel Roth",
+     "travel_by": "plane",
+     "hotel": "Casa Azul",
+     "hotel_price": 205.0,
+     "nights": 3.0
+    },
+    "model": "qwen4-35b-a3b",
+    "host": "Adaption",
+    "seconds": 0.59,
+    "tokens": 374
+   }
+  },
+  {
+   "n": 13,
+   "at": "2026-12-30T11:04:38.997111+00:00",
+   "kind": "verdict",
+   "step": "4",
+   "key": "verdict:4",
+   "data": {
+    "word": "fine",
+    "fields": [
+     "traveller",
+     "travel_by",
+     "hotel",
+     "hotel_price",
+     "nights"
+    ],
+    "got_it_too": {
+     "copy:4:d4dba4b8f9:2": false,
+     "copy:4:d4dba4b8f9:1": true
+    }
+   }
+  },
+  {
+   "n": 14,
+   "at": "2026-12-30T11:04:39.435331+00:00",
+   "kind": "copy",
+   "step": "2",
+   "key": "copy:2:4f53cda18c:2",
+   "data": {
+    "lines": [],
+    "thought": "The trip costs $358, which is under the $1,500 threshold, so the team lead's approval is not required.",
+    "said": {
+     "total": 358.0,
+     "needs_yes": "none"
+    },
+    "model": "nemotron-3.5-lightning-30b-a3b",
+    "host": "NVIDIA",
+    "seconds": 1.13,
+    "tokens": 357
+   }
+  },
+  {
+   "n": 15,
+   "at": "2026-12-30T11:04:39.554071+00:00",
+   "kind": "copy",
+   "step": "2",
+   "key": "copy:2:4f53cda18c:1",
+   "data": {
+    "lines": [],
+    "thought": "The trip costs $358, which is under the $1,500 threshold, so the team lead's approval is not required.",
+    "said": {
+     "total": 358.0,
+     "needs_yes": "none"
+    },
+    "model": "nemotron-3.5-lightning-30b-a3b",
+    "host": "NVIDIA",
+    "seconds": 1.25,
+    "tokens": 355
+   }
+  },
+  {
+   "n": 16,
+   "at": "2026-12-30T11:04:40.081599+00:00",
+   "kind": "copy",
+   "step": "2",
+   "key": "copy:2:4f53cda18c:9",
+   "data": {
+    "lines": [],
+    "thought": "Total is well under $1,500, so no approval needed.",
+    "said": {
+     "total": 358.0,
+     "needs_yes": "no"
+    },
+    "model": "qwen4-35b-a3b",
+    "host": "Adaption",
+    "seconds": 0.53,
+    "tokens": 364
+   }
+  },
+  {
+   "n": 17,
+   "at": "2026-12-30T11:04:40.081767+00:00",
+   "kind": "verdict",
+   "step": "2",
+   "key": "verdict:2",
+   "data": {
+    "word": "differs",
+    "fields": [
+     "total"
+    ],
+    "got_it_too": {
+     "copy:2:d4dba4b8f9:1": false,
+     "copy:2:d4dba4b8f9:2": false,
+     "copy:2:4f53cda18c:2": false,
+     "copy:2:4f53cda18c:1": false,
+     "copy:2:4f53cda18c:9": false
+    },
+    "changed": [
+     {
+      "field": "total",
+      "wrote": 378.0,
+      "right": 358.0
+     }
+    ],
+    "lines": []
+   }
+  },
+  {
+   "n": 18,
+   "at": "2026-12-30T11:04:40.082158+00:00",
+   "kind": "end",
+   "step": null,
+   "key": "end",
+   "data": {
+    "report": {
+     "name": "Travel desk",
+     "turned": [],
+     "found": [
+      {
+       "step": "2",
+       "agent": "Controller",
+       "word": "differs",
+       "changed": [
+        {
+         "field": "total",
+         "wrote": 378.0,
+         "right": 358.0
+        }
+       ],
+       "lines": [],
+       "built_on_it": []
+      }
+     ],
+     "do_again": [],
+     "steps": 6,
+     "with_file": 4,
+     "tested": 4,
+     "calls": 13,
+     "tokens": 4564,
+     "seconds": 5.7
+    }
+   }
+  }
+ ]
+}

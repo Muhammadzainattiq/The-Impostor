@@ -10,7 +10,7 @@ pytest parts tests --ignore=tests/test_round.py &
 pytest rounds tests/test_round.py --deselect tests/test_round.py::test_a_crash_at_any_point_changes_nothing &
 pytest crash-call "tests/test_round.py::test_a_crash_at_any_point_changes_nothing[at_call]" &
 pytest crash-write "tests/test_round.py::test_a_crash_at_any_point_changes_nothing[at_write]" &
-run page node --test --test-reporter=spec tests/story.test.mjs tests/word.test.mjs &
+run page node --test --test-reporter=spec tests/story.test.mjs tests/word.test.mjs tests/report.test.mjs tests/gate.test.mjs &
 wait
 failed=0
 for group in parts rounds crash-call crash-write page; do

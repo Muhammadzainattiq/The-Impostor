@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "files": { "command": "python3", "args": ["tools.py", "files", "inbox"] },
+    "payments": { "command": "python3", "args": ["tools.py", "payments", "paid.json"] }
+  },
+  "hold": ["pay"],
+  "agent": "Payer",
+  "orders": "orders.txt"
+}

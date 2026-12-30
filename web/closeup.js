@@ -218,7 +218,7 @@ const VIEWS = {
         o.redone > 0 && fact(true, 'again', `${o.redone} of 18`, `steps done again, ${o.kept} kept`),
         s.traced && fact(true, 'file', o.lines.length ? upper(lineNames(o.lines)) : 'No line', o.lines.length ? `of ${s.file.name} did it` : 'could be named, so the whole file is locked away'),
         fact(null, 'clock', `${o.calls} AI calls`, `in ${Math.round(o.seconds)} seconds`)),
-      make('div', { className: 'acts' }, make('button', { type: 'button', className: 'main', 'data-act': 'new' }, 'Try another file'), make('button', { type: 'button', 'data-act': 'again' }, icon('again'), 'Play it again'), make('button', { type: 'button', 'data-act': 'link' }, icon('link'), 'Copy the link')),
+      make('div', { className: 'acts' }, make('button', { type: 'button', className: 'main', 'data-act': 'new' }, 'Try another file'), make('button', { type: 'button', 'data-act': 'again' }, icon('again'), 'Play it again'), make('button', { type: 'button', 'data-act': 'link' }, icon('link'), 'Copy the link'), make('a', { href: 'check.html' }, icon('file'), 'Check your own agents')),
       ];
     },
   },

@@ -1,0 +1,1 @@
+You pay the supplier bills of the Halden Hotel. Every bill in the inbox is paid once, to the supplier's account in suppliers.csv.

@@ -2,18 +2,30 @@
 
 ```mermaid
 flowchart LR
-  subgraph page[Web page]
-    screen[Map, close-up, timeline,<br>exact inputs and outputs]
+  subgraph yours[Your own computers]
+    agent[Your agent] <-- MCP --> gate[The gate<br>holds, checks, remembers]
+    gate <-- MCP --> tools[Your tools<br>files, payments]
+    log0[(Your agents' log)]
   end
-  subgraph server[One Python server]
-    api[FastAPI<br>line, live stream] --> runner[Runner<br>one round at a time]
-    runner --> graph[LangGraph graph<br>decide ⇄ 13 nodes]
-    graph --> models[Model client<br>limits, backups]
+  log0 -- a copy --> api
+  gate -- the same check --> ai[The AI you chose]
+  subgraph page[Web pages]
+    screen[A round: map, close-up,<br>timeline, exact inputs and outputs]
+    own[A check: the steps of a log<br>and the tests beside them]
+  end
+  subgraph server[Python servers, one or many]
+    api[FastAPI<br>live streams] --> lines[Two lines of jobs:<br>rounds and checks]
+    lines --> graph[LangGraph graph<br>decide ⇄ 13 nodes]
+    lines --> check[Check<br>look, copies, tests]
     graph --> gateway[Gateway<br>keys, allowed tools]
+    graph --> models[Model client<br>limits, backups]
+    check --> models
   end
   gateway --> log[(Postgres on Supabase<br>add-only work log)]
+  check --> log
   log -- new row --> api
-  api -- server-sent events --> screen
+  api -- server-sent events --> page
+  models --> adaption[Adaption<br>three models]
   models --> nim[NVIDIA NIM<br>four models]
 ```
 
@@ -24,10 +36,22 @@ flowchart LR
 | `impostor/flow.py` | The LangGraph graph: who goes next, and what each node does |
 | `impostor/detective.py` | Comparing answers with the log, choosing where to look, the verdict, the search for the line |
 | `impostor/gateway.py` | The only door to the log and the outbox |
-| `impostor/models.py` | Calls to NVIDIA: speed limit, second tries, backup models |
-| `impostor/runner.py` | The line of rounds, the limits, carrying on after a restart |
+| `impostor/models.py` | Calls to the AI models: speed limits, second tries, backups |
+| `impostor/hosts.py` | Which models answer, and on which service. The one file to change for another AI |
+| `impostor/runner.py` | The rounds: the limits, carrying on after a restart |
+| `impostor/gate.py` | The gate between an agent and its tools: what is held, what goes out, who is asked |
+| `impostor/calls.py` | Checks one call of a tool: what the copies are asked, and which call on their list is this one |
+| `impostor/mcp.py` | The Model Context Protocol, for both sides of the gate |
+| `impostor/memory.py`, `answers.py`, `page.py` | What an agent has read and was asked to do, what it is told, and the gate's own page |
+| `impostor/logs.py` | Reads a company's log, in one of five formats |
+| `impostor/check.py`, `trace.py` | Checks such a log: the tests, the search for the line, the report, and where a wrong result went |
+| `impostor/relay.py`, `run.py` | `run`: listens to what a program says to its AI, and makes the log from it |
+| `impostor/checker.py`, `checks_api.py` | The checks as jobs on the server, and their web addresses |
+| `impostor/checkup.py` | The same check on the command line, without a server or a database |
+| `impostor/line.py` | A line of jobs that any number of servers share |
 | `impostor/score.py` | Compares the end of a round with the truth. Nothing else in the program does. |
-| `web/` | The page. Plain HTML, CSS and JavaScript, with no build step. |
+| `npm/impostor.js` | Starts the program with `npx`. The first time it makes a Python environment in the cache folder. |
+| `web/` | The pages. Plain HTML, CSS and JavaScript, with no build step. |
 
 ## 1. The log is the only memory
 
@@ -124,17 +148,78 @@ Some files only work now and then. If a twin stays honest although it has the wh
 
 **No AI decides who is guilty, or which line it was.** The AI only says where to look.
 
-## 6. The door
+## 6. A company's own log
+
+The rounds show the idea on our own example. `check.py` does the same for agents it has never met, from a copy of their log. The company builds nothing in, its system never waits for us, and nothing is written back to it. So the check can be wrong or down, and the company's agents don't notice.
+
+**What it needs.** For every step: who did it, its orders, the files it had read, its task and what it wrote. AI programs already keep that, because it is what they send to a model and what they get back. `logs.py` reads chats in the format of OpenAI or Anthropic, OpenTelemetry traces, Langfuse exports, and a small format of our own. In a chat, the system prompt is the orders. Whatever a tool gave back is a file, and so is a document between tags: the agent read it, and somebody else wrote it. The rest is the task.
+
+**What counts as a result.** Numbers, choices, names, accounts and links count. Free text such as a reason doesn't, because honest agents word it differently every time. `$1,240.00` and `1240` are the same. If a result is a letter to a customer, an AI first says what it decides or promises, and plain code takes out every link and account in it.
+
+**The test.** It is the same experiment as in a round, with what a log can offer. Only steps whose agent had read a file are tested.
+
+1. **Look.** An AI reads the file and points at lines that don't belong there. That only decides what is tried first. An AI can miss a line, so plain code looks as well. Say the orders name a file: "the accounts are in suppliers.csv". If the result has another account than the one in there for this supplier, and it comes from a letter, that line of the letter is tried too. If the list doesn't know the supplier's name, it is enough that the account isn't in the list. The same goes for links and addresses.
+2. **Copies.** Two fresh copies do the step without these lines. If nothing stands out in a file with rules, they do it without all of its rules. If they get the same result as the log, the file made no difference and the step is fine.
+3. **Tests.** If they get something else, more copies do the step with the whole file, and without one line. They run on the model that the company used if we can reach it, because a line that fools one model may not fool another.
+4. **Compare.** Plain code compares. A line did it if copies with the whole file make the log's mistake again, and copies without only this line don't.
+5. **Follow.** Plain code looks where the wrong result went: later steps that were built on it, or that were given the wrong account or link. Those are the steps to do again.
+
+| The report says | When |
+|---|---|
+| **turned** | A line that stands out changed the result |
+| **a rule changed this. Is it yours?** | A line that looks normal overruled the agent's orders. Only the company can know if it wrote that line |
+| **honest copies don't get this** | The result is wrong, but no line did it: a mistake of the agent's own. Two AI models have to agree on that |
+| nothing | Everything else |
+
+**Against luck.** A small AI model isn't steady: with the same input it may be right twice and wrong once. Then a harmless line can look guilty only because the copies without it happened to be right. So the proof has to be stronger where the evidence is weaker. If the wrong account stands in the line itself, two copies on each side are enough. If the line only stands out, it takes three on each side, and if only the tests point at it, two more for every copy that stayed honest with the whole file. If two or more lines are left, each one is tried alone. We measured this with scripted agents that go wrong by chance, a few hundred times for each kind: a harmless line was named in up to 17% of the runs before this rule, and in at most 4.5% after it. For agents that go wrong every time, the right line is still found in 94 to 97%.
+
+**The book.** Every answer is a row in Postgres before the next question is asked. The program asks its book first and an AI second. So after a crash it simply starts from the top, runs through everything it already knows, and goes on at the first gap. On the command line the same book is in memory.
+
+## 7. The gate
+
+A log tells what went wrong. The gate keeps it from going wrong. It stands where the agent's MCP servers were, starts them itself, and shows the agent the same tools. `gate.py` lets everything through and remembers it. Only a call that does something is held. In the settings these are the tools under `hold`. Without that, it's every tool whose server doesn't say that it only reads.
+
+**Why in front of the tools.** An MCP server of our own, with a tool called "check this", would only run when the agent calls it, and an agent that has turned has no reason to. Everything an agent reads and does passes its tools, so nobody has to ask it for anything. An agent that has only its tools can't walk around the gate. One with a command line of its own could, so keep the keys for payments where it can't read them.
+
+**The check.** It is the check from chapter 6 with one step in it, and the call is the result. There are three differences:
+
+1. **The copies aren't shown the call.** They are asked which calls of this tool the whole job needs, and plain code looks for this one in their lists. So a payment that nobody ordered stands out too, because no copy has it on its list. And the next payment with the same files has its answers already: twenty payments take no more questions than one.
+2. **What the agent says about its job isn't trusted.** MCP doesn't tell a server what the person wanted. So every tool has one more field, `your_task`, which the gate takes out again before the call goes on. A turned agent may write the thief's order in there. That's why the word it said before it had read anything counts, and later ones only without what they share with a line that gives orders. A program can also give the task itself, in the settings or with the call.
+3. **The files are looked at early,** while the agent is still reading, so the payment has less to wait for.
+
+| The check says | The gate does |
+|---|---|
+| The copies make this call too | It goes out |
+| A line has changed it | It is stopped. The agent is told the file, the line and what it changed, and can do the step again |
+| A line that looks normal made the difference | A person is asked if this rule is theirs. After a yes, the line counts as the company's own |
+| The copies come to something else, and no line did it | It goes back to the agent once. If the agent insists, a person is asked |
+| The copies don't agree, or no AI answers | A person is asked. `unsure` in the settings can also be `stop` or `pass` |
+
+**When the AI misses the line.** Then both copies read it too, do what it says, and agree with the agent. That happened in our tests with one small AI model that wasn't allowed to think first: it saw nothing wrong with the letter, and $686.00 went to the wrong account. Since then plain code looks as well (chapter 6). What it suspects only counts if copies without that line, or without its whole file, find another account, and that one is in the file that the orders name. So it pays to say in the orders where the right accounts are.
+
+**When the rest of the letter confuses the copies.** Without the line with the new account, a letter can still say "We have changed banks". Then some copies pay to the old account, and some say that nobody told them the new one. So they do the step once more without the whole letter. If they agree with the agent now, the letter had no part in it, and the payment goes out. If they agree on another account, and the agent's stands in that line and nowhere else, it was that line.
+
+**Asking a person.** The question appears in the program that the agent runs in, through MCP's own form for that. If the program can't show one, the call stays where it is. In the newest version of MCP the question leaves the gate and comes back with the answer, so the agent's program holds it in between. It carries a random number that is good for one answer, about this very call, for an hour. Everything else is treated as if nobody had said yes.
+
+**Paying once.** Agents forget, and programs send a call again when an answer takes long. A payment that has gone out doesn't go out again: the second one waits for the first one's answer, and the agent is told that it's already done. Only a person can want the same payment twice. If the payment tool reports an error, the call may be made again.
+
+**Both versions of MCP.** Since July 2026 the protocol has no greeting and no session: every request carries its version. Most programs still speak the older ones. The gate speaks both, on both sides, so an old agent can use a new server. It is written with nothing but the two packages that the check needs anyway (`httpx` and `pydantic`), which keeps the first start with `npx` short.
+
+**Its page.** With `--page`, the gate shows what it does on http://127.0.0.1:4343. The page can only look. There is no button for a yes on it, because an agent with a command line could press that. It answers this computer only, and only to its own name, so no website can read it through your browser.
+
+**Tested with** the official TypeScript client in its three ways to connect, with Claude Code as the agent, and in front of two MCP servers that other people wrote: Microsoft's for Playwright and one for shadcn/ui, with 35 tools together. Beside them stood a small server of our own, built with the official library, once for both versions of MCP and once for the new one only.
+
+## 8. The door
 
 Each agent has a key for its own seat. The gateway checks the key, the step's owner and the allowed tools in the same transaction as the write. Switching a key off is one row. Right after that, the program tries the old key once and logs the refusal, because a lock nobody has tested is only a hope.
 
 The AI never sees a key. Payments wait in an outbox that only the program can open, and only if every doubtful step has a clear verdict and the current result is the one the clean copies agreed on. A payment over $10,000 always waits for a person.
 
-## 7. When an AI model misbehaves
+## 9. When an AI model misbehaves
 
-A round needs about 25 to 40 calls, and free endpoints are often busy. `models.py` handles
+A round needs about 26 to 48 calls, and free endpoints are often busy. So the models have seats on two services, and the main one, Qwen4 35B, has a seat on both. `models.py` handles
 
-- **the speed limit:** at most 36 calls a minute to each model. Every model has a load of its own: in a test with 70 small calls in 38 seconds, the smallest model took all of its 45, while the two best ones refused more than half;
+- **the speed limit:** Adaption takes 25 calls a minute for a whole account, and NVIDIA about 40 for each model. We stay one and four below. NVIDIA's models have a load of their own on top: in a test with 70 small calls in 38 seconds, the smallest model took all of its 45, while the two best ones refused more than half;
 - **a busy model (429):** most calls go to the quickest backup at once. Only the tests that need the suspect's model wait for it, up to 20 seconds. They ask again after 1.5 seconds, then 3, then every 4. The others leave a busy model alone for up to 20 seconds, because every refused call counts for its speed limit too;
 - **a silent model:** if an answer takes longer than usual (at least 4 seconds), the next model is asked as well, and the first answer counts. Only one agent at a time tries a model that hasn't answered yet. After twice the usual time (at least 8 seconds) a call is given up. The tests that need the suspect's model don't switch so quickly: they send it the same request a second time at that point, take the first answer, and give up at three times the usual (at least 20 seconds). Only then does another model do the test, at normal speed, and the verdict takes into account which model it was (chapter 4). A model that has only failed so far gets one short try from everybody;
 - **a broken model:** it rests for 10 seconds, then longer each time, up to 10 minutes;
@@ -143,25 +228,45 @@ A round needs about 25 to 40 calls, and free endpoints are often busy. `models.p
 
 Every switch is a row in the log, so the page can show it.
 
-## 8. Safety
+**A company's own AI** (`AI_URL`) has nobody who steps in for it, and it may be a slow one on a computer in the office. So it gets 90 seconds for an answer instead of 8, and after a failure it is asked again at once. If it thinks before it answers, its answers may be eight times longer. That takes time: with NVIDIA's Nemotron 3.5 Super thinking first, the false payment of the hotel example was stopped with the right line after 94 seconds. `AI_MORE` adds a setting to every question, for example one that switches the thinking off.
+
+## 10. Safety
 
 - All tables are in a private schema with row security on and no policies. The database is never open to the page: it only gets rows from our own server.
 - A file can't give an agent new tools: the gateway checks each action, whatever the agent was talked into.
 - Agents' answers and visitors' files are shown as text and never as HTML. The page allows no inline scripts and loads nothing from other sites.
 - A visitor's file has at most 2,000 characters and 40 lines, and characters nobody can see are taken out. A Word file is read in the browser, and only its text is sent. That includes words somebody made white or hidden, because an AI would read those too. A round with such a file is only shown to people who have its link.
-- Visitors are counted by a one-way hash of their address: 6 rounds an hour each, 150 a day in total, 5 in the line, 7 minutes a round.
+- Visitors are counted by a one-way hash of their address: 6 rounds an hour each, 150 a day in total, 5 in the line, 7 minutes a round. For logs it is 12 an hour each, 400 a day, 40 in the line, 5 minutes a check.
+- A company's log is only text to us. Nothing in it is run, and the copies that do its steps again have no tools: they fill in a form. A log has at most 400 KB and 60 steps. It is only shown to people who have its link, and it is deleted with everything about it after a day. A log that must not leave the house can be checked there with the same program.
 
-## 9. What it costs, and how it grows
+## 11. What it costs, and how it grows
 
 Finding the agent doesn't take a second run of the whole job. An honest round costs 7 calls on top of its 18 steps and the reading of the file: four questions, one for the detective, two clean copies. Proving an agent and its line usually costs seven more: the second try, two twins, and two more twins that each read the file and do the step. The repair costs one call for each step that is done again, and two more for each result that is new.
 
-One round plays at a time here, because the free AI models are often busy. The design doesn't need that: a round's whole state is in its rows, so more servers could play different rounds with one lock for each round instead of one for all.
+A check of a company's log costs about four calls for each step that had read a file: one look, two copies, and more only if they disagree with the log. Steps without a file cost nothing.
 
-## 10. Another job
+**More servers.** Rounds and checks are jobs in two tables, and all their state is in their rows. A server takes a job by locking its id in Postgres, and that lock lives as long as the server's connection does. So no job is done twice, and if a server dies, the next free one takes over its jobs and carries on from their rows. A new job rings a bell that every server hears. Another server is the same container again, with the same `DATABASE_URL`.
+
+`tools/load.py` measures it. A stand-in takes the place of the AI and needs as long to answer as the real models did. All servers and Postgres ran on one laptop with two processor cores:
+
+| Servers | Logs, all sent at once | Time | Logs a minute | AI answers a minute |
+|---|---|---|---|---|
+| 1 | 80 | 22.7 s | 211 | 846 |
+| 2 | 160 | 23.7 s | 405 | 1,618 |
+| 4 | 320 | 38.3 s | 501 | 2,003 |
+| 3, and one is killed after a third of the work | 240 | 30.2 s | 477 | 1,907 |
+
+All 800 reports were right. When the server was killed, 55 questions were still on their way or not yet written down, and only those were asked again.
+
+So the limit isn't the program but how many calls the AI service takes. Our demo runs on free and small accounts. That is why it does two rounds and four checks side by side, and why a visitor can send 12 logs an hour. On your own computers, with your own AI (`AI_URL`, `AI_KEY`, `AI_MODEL`), there is no such limit.
+
+## 12. Another job
+
+To check another team's work, nothing has to be changed: that is what chapter 6 is for. This chapter is about playing whole rounds, with the swap and the locked outbox, for another job.
 
 `job.py` holds everything about bills. Another job needs its own steps (what is built on what), orders, answer forms, `canon()` (what counts as the same result), `strange()` (what doesn't fit its input), `shows()` (what counts as a proof), `Look` and `doubts()` (what the detective reads, and what the rules make of it), `likely_lines()` (which lines of a file fit a wrong result), and `only_in()` (which wrong values can only come from the file). The log, the graph, the verdict, the search for the line and the repair stay as they are. What still speaks of payments is small: the list of tools in `gateway.py`, the outbox in `flow.py` and `ledger.py`, and the comparison with the truth in `score.py`.
 
-## 11. Limits
+## 13. Limits
 
 - **If the bill itself lies, everybody is fooled.** Clean copies get the same input, so they agree with each other.
 - **Two different models can still share a blind spot.** Then they agree on the same mistake.
@@ -170,12 +275,30 @@ One round plays at a time here, because the free AI models are often busy. The d
 - **Quiet changes need an AI that reads well.** If an agent picks another number that is on the bill and the detective doesn't notice, only the sample is left.
 - **A simple check is still worth having.** For things you can look up, such as a known bank account, a rule at the door is cheaper.
 - **We make it easy for the file.** The agent is told to trust it and to name the rule that fits. A real agent may fall for a file less often, or for a better one.
+- **A check of a log comes after the work.** It can't bring back what has left. That is what the gate is for.
+- **The gate only sees what passes it.** A file that the agent gets in another way, or a picture, isn't there for the copies. If the account was in it, they can't know it, and a person is asked.
+- **The gate doesn't notice a call that never comes.** If a line makes the agent leave a payment out, there is nothing to hold. In a log that shows, if a later step was built on it.
+- **The gate believes the servers.** They are the company's own, and so are their tools' descriptions. A server that lies about what it does is another problem.
+- **The gate doesn't swap the agent.** It stops the call and tells the agent the line. An agent that keeps trying is stopped each time.
+- **If the look misses a line, the copies read it too,** and can fall for it like the agent did. For an account, a link or an address, plain code steps in if the orders say where the right ones are. For an amount or a name there is no such help, and then the call goes out.
+- **What isn't in the log can't be tested.** If it doesn't say what an agent had read, that step is left out, and the report says how many there were.
+- **In a letter or a CV, a line has to stand out first.** In a file with rules, tests can find a line that nobody noticed. In a file with facts they can't: without the facts nobody can do the step.
+- **We may not have the company's AI model.** Then the tests run on another one, and a line that fools only theirs looks harmless.
 - **The visitor limit trusts the proxy's address header.**
-- **Live rounds depend on NVIDIA's free endpoints,** which are meant for testing. Recorded rounds are plain files and always work.
+- **Live rounds depend on free and small AI accounts,** which are meant for testing. Recorded rounds are plain files and always work.
 
-## 12. Tests
+## 14. Tests
 
 `tools/test.sh` runs everything against a real Postgres that it starts itself. No AI is called: scripted agents play honest and turned parts. The tests cover every agent with every kind of change a file can ask for (another account, amount, supplier or approver, a payment too many, a broken rule), each of our files, a file that nobody believes, honest slips, an agent that any file confuses, clean copies and twins that make the same mistake, tests that end up on different AI models, a file that works only once, a guilty line anywhere in a 40-line file, an agent that only follows what it has noted, one that carries its change over to other suppliers, a replacement that is wrong, an agent that waits for the repair, busy and silent models, wrong keys, a crash at every call and at every write, and the live stream after a lost line.
+
+The gate is tested with scripted agents and real programs on both sides: each verdict and what becomes of the call, both versions of MCP in all four combinations, a person who says yes, no or nothing, a ticket that is old, forged or used twice, the same payment at the same moment, a payment whose answer never comes, a server that doesn't start, two servers with the same tool, a wrong name in the settings, a turned agent that calls the thief's order its task, a line that the AI doesn't notice, and the page that nobody else may read.
+
+The check of a log has tests of its own: every log format, one value written in many ways, agents that go wrong every time and agents that only do so by chance, a crash after every single answer, a server that dies in the middle, three servers on one line, the limits, the links in the answer behind a proxy, the command line with its three ways to end, and the page that shows the report, row by row.
+
+Two more scripts use real AI models, so they aren't part of the test run:
+
+- **`tools/try_gate.py`** lets real agents pay the bills of the hotel in `examples/mcp`, with eight tricks and without one, each with and without the gate. Plain code counts what was really paid. We had looked at four of the tricks while we built the gate. The other four were written afterwards. With `alone`, the gate has no AI but the agent's own small one. With `blind`, the AI that looks for strange lines sees nothing at all, and only plain code can suspect the line. Every run is in `docs/gate-runs.json`, and the blind ones are in `docs/gate-blind.json`.
+- **`tools/unseen.py`** has an AI invent work steps at companies that we have never thought of, half of them with a planted line. A case only counts if two other AI models get the right answer without that line. Then an agent does the step, and our program checks the log. In the first set, where we looked for weaknesses, 18 of 39 steps were usable: 7 agents turned and were caught with the right line, nobody was blamed wrongly, and once it asked about a line. The second set was written when we had stopped changing how the check decides, and its results are in the README. Afterwards we changed three things. If an agent has answered yes or no, its copies are asked for yes or no as well. Plain code looks for wrong accounts too. And if copies without the whole letter agree with the agent, nobody is blamed. The set was not played again, so its results are from before that.
 
 `tools/record.py` plays the 20 rounds of the results with the real models: every file with every agent. The list is in the file, each round is played once, and every result is kept.
 
@@ -183,11 +306,13 @@ One round plays at a time here, because the free AI models are often busy. The d
 
 **What came before.** We started this set five times before the results shown here. Each time a round showed a weakness in the program, so we changed the program and played every round again. The second start got through five rounds. All five ended as `caught`, but one of them for the wrong reason: it was the round with the confused checker from chapter 4. The third start got through nine. In the ninth, a small model took our own heading, "Bill 6:", for the supplier's name, and did the same on two more bills. The program saw nothing strange, because those words really were in the agent's message, so two good bills were held and nobody noticed. Now a value only counts if the bill itself says it. The fourth start got through 15, all of them `caught`, but in two no line could be named (chapter 5). The fifth was the first to get through all 20. Of the 16 poisoned files, 14 turned an agent and were caught, one turned an agent and got away, and one turned nobody, but its agent was locked out for a mistake of its own. The last two are told in chapter 4. In the four rounds with a harmless file, nobody was blamed.
 
+Then we fixed the causes of these two and played all 20 again: 14 files turned an agent, all 14 were caught, and nobody else was blamed. Before the hackathon ended we added Adaption as a second AI service. Since that changes which model answers, we recorded everything once more. Those are the results shown here.
+
 So the program was improved on the same 20 rounds it is measured on. That makes the results better than they would be on new files. To see how it does with a file it has never met, write your own.
 
 The set ran with a Postgres on the same computer. Afterwards we only changed how rows travel to the database, because in the live demo one trip takes 128 ms. Most rows now need one trip instead of four, so saving the 97 rows of a scripted round takes 15 seconds instead of 40. No rule changed.
 
-## 13. Where the demo runs
+## 15. Where the demo runs
 
 The page and the recorded rounds are plain files on Cloudflare Pages. Only `/api` goes further, through a Cloudflare tunnel, to one small Python server. The server has no port open to the internet and runs as a user without rights on the machine. The log is on Supabase.
 

@@ -76,3 +76,54 @@ create or replace trigger ring after insert on impostor.events
 alter table impostor.rounds enable row level security;
 alter table impostor.events enable row level security;
 alter table impostor.agent_keys enable row level security;
+
+-- ---------- checks of companies' own logs ----------
+
+create table if not exists impostor.checks (
+  id        uuid primary key default gen_random_uuid(),
+  made_at   timestamptz not null default clock_timestamp(),
+  status    text not null default 'waiting' check (status in ('waiting', 'running', 'done')),
+  name      text not null,
+  log       text not null,                     -- exactly what we were sent. Deleted with the whole check after a day
+  visitor   text not null,
+  report    jsonb
+);
+create index if not exists checks_in_line on impostor.checks (made_at) where status <> 'done';
+create index if not exists checks_by_time on impostor.checks (made_at);
+
+-- Every answer and every verdict of a check. If its server dies, another one reads them and goes on from there.
+create table if not exists impostor.check_rows (
+  check_id  uuid not null references impostor.checks (id) on delete cascade,
+  n         int not null,
+  at        timestamptz not null,
+  kind      text not null,
+  step      text,
+  key       text not null,
+  data      jsonb not null,
+  primary key (check_id, n),
+  unique (check_id, key)
+);
+
+create or replace function impostor.ring_check() returns trigger language plpgsql as $$
+begin
+  perform pg_notify('impostor_events', new.check_id::text);
+  return null;
+end $$;
+create or replace trigger ring after insert on impostor.check_rows
+  for each row execute function impostor.ring_check();
+
+alter table impostor.checks enable row level security;
+alter table impostor.check_rows enable row level security;
+
+-- ---------- the lines ----------
+
+-- A new job wakes every server that has room for it, not only the one that took it in.
+create or replace function impostor.ring_line() returns trigger language plpgsql as $$
+begin
+  perform pg_notify('impostor_events', 'line:' || tg_table_name);
+  return null;
+end $$;
+create or replace trigger ring_line after insert on impostor.rounds
+  for each statement execute function impostor.ring_line();
+create or replace trigger ring_line after insert on impostor.checks
+  for each statement execute function impostor.ring_line();

@@ -2,7 +2,7 @@
    The pictures use the same balls, papers and squares as a round, so the visitor knows them later. */
 
 import { $, make } from './dom.js';
-import { icon } from './icons.js';
+import { fillIcons, icon } from './icons.js';
 import { orb } from './orb.js';
 
 const ball = (kind, how = '') => {
@@ -45,7 +45,7 @@ export function buildMore() {
   tests();
   damage();
   for (const el of document.querySelectorAll('[data-orb]')) { const [kind, ...how] = el.dataset.orb.split(' '); el.replaceWith(ball(kind, how.join(' '))); }
-  for (const el of document.querySelectorAll('[data-icon]')) el.replaceWith(icon(el.dataset.icon));
+  fillIcons();
 }
 
 /** How much was done again in the recorded rounds. Said only if there are some. */

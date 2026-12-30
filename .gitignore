@@ -4,3 +4,6 @@ __pycache__/
 .env
 .pytest_cache/
 .playwright-mcp/
+examples/mcp/paid.json
+examples/mcp/report.json
+*.tgz

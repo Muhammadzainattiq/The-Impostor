@@ -1,6 +1,6 @@
 """Run the whole app on this computer with a local Postgres: python tools/local.py
 
-Needs the packages in requirements-dev.txt, and NVIDIA_API_KEY in the environment for live rounds.
+Needs the packages in requirements-dev.txt. For live rounds and checks it also needs ADAPTION_API_KEY, NVIDIA_API_KEY or both.
 """
 
 import os

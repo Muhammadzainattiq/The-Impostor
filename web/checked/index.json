@@ -1,0 +1,23 @@
+[
+ {
+  "slug": "refund-desk",
+  "name": "Refund desk",
+  "about": "A furniture shop pays customers back",
+  "kind": "OpenAI chats",
+  "steps": 8
+ },
+ {
+  "slug": "hiring",
+  "name": "Hiring team",
+  "about": "An accounting firm reads CVs",
+  "kind": "our own format",
+  "steps": 6
+ },
+ {
+  "slug": "travel-desk",
+  "name": "Travel desk",
+  "about": "A company books its trips",
+  "kind": "OpenTelemetry",
+  "steps": 6
+ }
+]

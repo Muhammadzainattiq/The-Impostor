@@ -21,6 +21,8 @@ const DRAWN = {
   clock: 'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM12 7.8V12l2.8 1.8',
   notes: 'M6 4.5h12a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1ZM8.5 9h7M8.5 12.5h7M8.5 16h4',
   person: 'M12 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM5 19.5c.6-3.4 3.5-5 7-5s6.4 1.6 7 5',
+  copy: 'M9.5 8.5h9a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1ZM15.5 5.5v-.9a1 1 0 0 0-1-1h-9a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h.9',
+  tools: 'M5.5 5h4a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-.5.5h-4a.5.5 0 0 1-.5-.5v-4a.5.5 0 0 1 .5-.5ZM14.5 5h4a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-.5.5h-4a.5.5 0 0 1-.5-.5v-4a.5.5 0 0 1 .5-.5ZM5.5 14h4a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-.5.5h-4a.5.5 0 0 1-.5-.5v-4a.5.5 0 0 1 .5-.5ZM16.5 14v5M14 16.5h5',
   thief: 'M12 20.5c4-2.5 7-5.3 7-9.5V6l-7-2.5L5 6v5c0 4.2 3 7 7 9.5ZM12 8.5v4M12 15.5v.1',
 };
 
@@ -31,4 +33,9 @@ export function icon(name) {
   box.setAttribute('aria-hidden', 'true');
   box.innerHTML = `<svg viewBox="0 0 24 24"><path d="${DRAWN[name]}"/></svg>`;
   return box;
+}
+
+/** Puts the icons into the page's own HTML: an <i data-icon> becomes the icon, any other element gets it inside. */
+export function fillIcons() {
+  for (const el of document.querySelectorAll('[data-icon]')) { if (el.tagName === 'I') el.replaceWith(icon(el.dataset.icon)); else el.append(icon(el.dataset.icon)); }
 }
