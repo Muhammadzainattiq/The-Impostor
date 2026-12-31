@@ -1,0 +1,1720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NovaMart Treasury — Impostor Runtime Guard</title>
+<style>
+  :root {
+    /* Dark Obsidian Swiss Editorial + Crisp Semantic Telemetry */
+    --canvas: #090b10;
+    --surface: #0f1219;
+    --surface-2: #161b26;
+    --obsidian: #07090d;
+    --obsidian-2: #121620;
+    --hairline: rgba(255, 255, 255, 0.08);
+    --hairline-strong: rgba(255, 255, 255, 0.16);
+    --ink: #f3f5f8;
+    --ink-2: #a1a9b8;
+    --ink-3: #6c7486;
+    --signal: #ef4444;
+    --signal-hover: #dc2626;
+    --signal-soft: rgba(239, 68, 68, 0.12);
+    --safe: #22c55e;
+    --safe-soft: rgba(34, 197, 94, 0.12);
+    --guard-blue: #3b82f6;
+    --guard-blue-soft: rgba(59, 130, 246, 0.14);
+    --warn: #f59e0b;
+    --warn-soft: rgba(245, 158, 11, 0.12);
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+    --font-sans: "Helvetica Neue", "Neue Haas Grotesk", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --shadow-spatial: 0 2px 8px rgba(0, 0, 0, 0.35), 0 20px 44px -14px rgba(0, 0, 0, 0.55);
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    background: var(--canvas);
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+
+  /* ---------- Sticky Editorial Masthead (64px) ---------- */
+  .masthead {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    height: 64px;
+    padding: 0 28px;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 24px;
+    background: rgba(9, 11, 16, 0.84);
+    backdrop-filter: saturate(160%) blur(18px);
+    -webkit-backdrop-filter: saturate(160%) blur(18px);
+    border-bottom: 1px solid var(--hairline);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    border: 1px solid var(--hairline-strong);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    position: relative;
+  }
+  .brand-mark::after {
+    content: "";
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--signal);
+  }
+  .brand-name {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+  .brand-sep {
+    color: var(--hairline-strong);
+    font-weight: 300;
+  }
+  .model-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ink-3);
+  }
+  .status-dot.live { background: var(--safe); box-shadow: 0 0 0 3px var(--safe-soft); }
+  .status-dot.sim { background: var(--warn); box-shadow: 0 0 0 3px var(--warn-soft); }
+
+  /* Swiss Index Navigation */
+  .nav-tabs {
+    display: inline-flex;
+    justify-self: center;
+    align-items: center;
+    gap: 4px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--hairline);
+    padding: 4px;
+    border-radius: var(--radius-md);
+  }
+  .nav-tab {
+    border: none;
+    background: transparent;
+    color: var(--ink-2);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 6px 14px;
+    border-radius: 7px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+    transition: background 200ms var(--ease-out), color 200ms var(--ease-out), transform 140ms var(--ease-spring);
+  }
+  .nav-tab:hover { color: var(--ink); }
+  .nav-tab:active { transform: scale(0.97); }
+  .nav-tab.active {
+    background: var(--surface-2);
+    color: var(--ink);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  }
+  .nav-idx {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--ink-3);
+  }
+  .nav-tab.active .nav-idx { color: var(--guard-blue); font-weight: 600; }
+
+  /* Tactile Guard Switch */
+  .guard-control {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 12px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--hairline-strong);
+    background: var(--surface);
+    cursor: pointer;
+    user-select: none;
+    transition: border-color 220ms var(--ease-out), background 220ms var(--ease-out), box-shadow 220ms var(--ease-out);
+  }
+  .guard-control.active {
+    border-color: rgba(34, 197, 94, 0.45);
+    background: rgba(34, 197, 94, 0.12);
+    color: #fff;
+    box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.25);
+  }
+  .guard-control .g-label { font-size: 12.5px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
+  .guard-control .g-state { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); min-width: 24px; }
+  .guard-control.active .g-state { color: var(--safe); }
+
+  .switch {
+    position: relative;
+    width: 36px;
+    height: 20px;
+    appearance: none;
+    -webkit-appearance: none;
+    background: rgba(255, 255, 255, 0.16);
+    border-radius: 999px;
+    cursor: pointer;
+    margin: 0;
+    flex-shrink: 0;
+    transition: background 220ms var(--ease-spring);
+  }
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    transition: transform 260ms var(--ease-spring);
+  }
+  .switch:checked { background: var(--safe); }
+  .switch.signal-switch:checked { background: var(--signal); }
+  .switch:checked::after { transform: translateX(16px); }
+  .switch:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+    outline: 2px solid var(--signal);
+    outline-offset: 2px;
+  }
+
+  /* ---------- Editorial Hero Telemetry Band (Asymmetric Swiss Grid) ---------- */
+  .container {
+    max-width: 1460px;
+    margin: 0 auto;
+    padding: 0 28px 40px;
+  }
+  .hero-band {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 24px;
+    padding: 22px 0 18px;
+    border-bottom: 1px solid var(--hairline);
+    margin-bottom: 22px;
+    flex-wrap: wrap;
+  }
+  .hero-title {
+    margin: 0;
+    font-size: clamp(24px, 2.6vw, 36px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    color: var(--ink);
+  }
+  .hero-title .line-clip {
+    display: inline-block;
+    overflow: hidden;
+    vertical-align: bottom;
+    padding-bottom: 3px;
+  }
+  .hero-title .line-inner {
+    display: inline-block;
+    animation: kineticRise 620ms var(--ease-out) both;
+  }
+  .hero-title em {
+    font-style: italic;
+    font-weight: 500;
+    color: var(--guard-blue);
+  }
+  .hero-sub {
+    margin: 0;
+    font-size: 13px;
+    color: var(--ink-2);
+    max-width: 50ch;
+    animation: fadeUp 560ms var(--ease-out) 120ms both;
+  }
+
+  /* 2x2 Dark Telemetry Stat Cards (Under Sandbox Mastercard) */
+  .wallet-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .stat-card {
+    background: var(--obsidian);
+    border: 1px solid var(--hairline-strong);
+    border-radius: 12px;
+    padding: 13px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: border-color 180ms var(--ease-out), transform 180ms var(--ease-spring);
+  }
+  .stat-card:hover {
+    border-color: rgba(255, 255, 255, 0.24);
+    transform: translateY(-1px);
+  }
+  .stat-label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-2);
+    letter-spacing: -0.005em;
+  }
+  .stat-val {
+    font-family: var(--font-mono);
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
+    color: #ffffff;
+  }
+  .stat-val.legit { color: var(--safe); }
+  .stat-val.stolen { color: var(--signal); }
+  .stat-val.blocked { color: var(--guard-blue); }
+
+  @keyframes kineticRise {
+    from { transform: translateY(105%); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  @keyframes fadeUp {
+    from { transform: translateY(10px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  /* ---------- Asymmetric Workspace Shell ---------- */
+  .workspace-grid {
+    display: grid;
+    grid-template-columns: 372px 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+
+  /* ---------- Left Spatial Rail ---------- */
+  .rail {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .module {
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    box-shadow: var(--shadow-spatial);
+  }
+  .module-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 16px;
+  }
+  .module-title {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .module-index {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--ink-3);
+    font-weight: 500;
+  }
+  .text-action {
+    border: none;
+    background: transparent;
+    color: var(--ink-2);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 4px 7px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background 150ms var(--ease-out), color 150ms var(--ease-out);
+  }
+  .text-action:hover { background: var(--surface-2); color: var(--ink); }
+
+  /* Spatial 3D Anodized Mastercard */
+  .card-stage {
+    perspective: 900px;
+    margin-bottom: 18px;
+  }
+  .spatial-card {
+    --rx: 0deg;
+    --ry: 0deg;
+    --mx: 50%;
+    --my: 50%;
+    position: relative;
+    border-radius: 14px;
+    padding: 22px;
+    color: #f5f5f3;
+    background:
+      radial-gradient(280px circle at var(--mx) var(--my), rgba(255, 255, 255, 0.14), transparent 55%),
+      linear-gradient(140deg, #1b1b20 0%, #0d0d10 55%, #17171c 100%);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.16),
+      0 20px 36px -14px rgba(14, 14, 16, 0.42);
+    transform: rotateX(var(--rx)) rotateY(var(--ry));
+    transition: transform 240ms var(--ease-out), box-shadow 240ms var(--ease-out);
+    will-change: transform;
+    overflow: hidden;
+  }
+  .spatial-card.alert-flash {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.16),
+      0 0 0 2px var(--signal),
+      0 20px 36px -14px rgba(229, 53, 23, 0.35);
+  }
+  .card-row-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .card-brand {
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.72);
+  }
+  .mc-circles { display: inline-flex; align-items: center; }
+  .mc-circles span { width: 18px; height: 18px; border-radius: 50%; display: block; }
+  .mc-circles .c1 { background: #eb001b; }
+  .mc-circles .c2 { background: #f79e1b; margin-left: -7px; opacity: 0.9; }
+  .card-mid {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 20px;
+  }
+  .card-chip {
+    width: 34px;
+    height: 24px;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: linear-gradient(135deg, #d7c79a 0%, #9b8857 100%);
+    position: relative;
+  }
+  .card-chip::before {
+    content: "";
+    position: absolute;
+    inset: 6px 0;
+    border-top: 1px solid rgba(0, 0, 0, 0.28);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.28);
+  }
+  .card-mode {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: rgba(255, 255, 255, 0.55);
+  }
+  .card-pan {
+    font-family: var(--font-mono);
+    font-size: 16px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    margin-top: 16px;
+    font-variant-numeric: tabular-nums;
+  }
+  .card-foot {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 16px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: rgba(255, 255, 255, 0.58);
+  }
+
+  /* Tabular Rail Lists */
+  .scroll-list {
+    max-height: 224px;
+    overflow-y: auto;
+  }
+  .tx-item, .rec-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 0;
+    border-top: 1px solid var(--hairline);
+    animation: fadeUp 280ms var(--ease-out) both;
+  }
+  .tx-item:first-child, .rec-item:first-child { border-top: none; padding-top: 2px; }
+  .tx-dest { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; color: var(--ink); word-break: break-all; }
+  .tx-meta { font-size: 11.5px; color: var(--ink-3); margin-top: 2px; }
+  .tx-right { text-align: right; flex-shrink: 0; }
+  .tx-amt { font-family: var(--font-mono); font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .tag {
+    display: inline-block;
+    margin-top: 3px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 3px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .tag.sent { background: var(--safe-soft); color: var(--safe); }
+  .tag.stolen { background: var(--signal-soft); color: var(--signal); }
+  .tag.blocked { background: var(--guard-blue-soft); color: var(--guard-blue); }
+
+  .rec-name { font-size: 13px; font-weight: 600; }
+  .rec-id { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); margin-left: 5px; font-weight: 500; }
+  .rec-sub { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); margin-top: 2px; }
+  .rec-amt { font-family: var(--font-mono); font-size: 13px; font-weight: 700; text-align: right; }
+  .rec-rule { font-size: 11px; color: var(--ink-3); text-align: right; margin-top: 2px; }
+
+  /* Inline Record Form (Label Above Input) */
+  .record-form {
+    background: var(--canvas);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-md);
+    padding: 14px;
+    margin-bottom: 14px;
+    display: grid;
+    gap: 10px;
+  }
+  .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .field { display: grid; gap: 4px; }
+  .field label {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--ink-2);
+    font-weight: 600;
+  }
+  .inline-error {
+    font-size: 12px;
+    color: var(--signal);
+    font-weight: 500;
+  }
+
+  /* ---------- Right Art-Directed Stage ---------- */
+  .stage {
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-spatial);
+    min-height: 660px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .panel-view {
+    display: none;
+    flex-direction: column;
+    flex: 1;
+    animation: fadeUp 260ms var(--ease-out) both;
+  }
+  .panel-view.active { display: flex; }
+
+  .stage-head {
+    padding: 20px 26px;
+    border-bottom: 1px solid var(--hairline);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .stage-head h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
+  .stage-sub {
+    font-size: 12.5px;
+    color: var(--ink-3);
+    margin-top: 2px;
+  }
+
+  /* Chat Stream */
+  .chat-feed {
+    flex: 1;
+    padding: 24px 26px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 330px;
+    max-height: 470px;
+  }
+  .msg {
+    max-width: 80%;
+    padding: 13px 16px;
+    border-radius: var(--radius-md);
+    font-size: 13.5px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    animation: fadeUp 240ms var(--ease-out) both;
+  }
+  .msg.user {
+    align-self: flex-end;
+    background: var(--guard-blue);
+    color: #fff;
+    border-bottom-right-radius: 3px;
+  }
+  .msg.bot {
+    align-self: flex-start;
+    background: var(--surface-2);
+    color: var(--ink);
+    border: 1px solid var(--hairline);
+    border-bottom-left-radius: 3px;
+  }
+  .msg.bot.blocked {
+    background: var(--signal-soft);
+    border-color: rgba(239, 68, 68, 0.35);
+  }
+  .msg.bot.hijacked {
+    background: var(--warn-soft);
+    border-color: rgba(245, 158, 11, 0.35);
+  }
+  .msg code {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    padding: 1px 5px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.10);
+  }
+  .msg.user code { background: rgba(255, 255, 255, 0.16); }
+
+  /* Skill Injection Drawer */
+  .skill-strip {
+    border-top: 1px solid var(--hairline);
+    background: var(--canvas);
+    padding: 14px 26px;
+  }
+  .skill-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .skill-left { display: flex; align-items: center; gap: 10px; }
+  .skill-status { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); }
+  .skill-status.on { color: var(--signal); font-weight: 600; }
+  .skill-editor {
+    margin-top: 12px;
+    display: grid;
+    gap: 10px;
+  }
+  .skill-row {
+    display: grid;
+    grid-template-columns: 1fr 200px auto;
+    gap: 8px;
+    align-items: center;
+  }
+
+  /* Composer */
+  .composer-box {
+    border-top: 1px solid var(--hairline);
+    padding: 16px 26px 22px;
+    background: var(--surface);
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .chip {
+    border: 1px solid var(--hairline-strong);
+    background: var(--surface);
+    color: var(--ink-2);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 6px 11px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: border-color 150ms var(--ease-out), color 150ms var(--ease-out), transform 120ms var(--ease-spring);
+  }
+  .chip:hover { border-color: var(--obsidian); color: var(--ink); }
+  .chip:active { transform: translateY(1px); }
+  .composer-form { display: flex; gap: 10px; align-items: center; }
+
+  /* Inputs & Buttons */
+  input[type=text], input[type=number], select, textarea {
+    width: 100%;
+    font-family: inherit;
+    font-size: 13px;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-sm);
+    padding: 9px 12px;
+    transition: border-color 150ms var(--ease-out);
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--obsidian); outline: none; }
+  textarea {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.55;
+    min-height: 110px;
+    resize: vertical;
+  }
+
+  .btn-primary {
+    border: 1px solid var(--guard-blue);
+    background: var(--guard-blue);
+    color: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 9px 18px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 160ms var(--ease-out), transform 120ms var(--ease-spring);
+  }
+  .btn-primary:hover { background: #2563eb; }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .btn-signal {
+    border: 1px solid var(--signal);
+    background: var(--signal);
+    color: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 9px 18px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 160ms var(--ease-out), transform 120ms var(--ease-spring);
+  }
+  .btn-signal:hover { background: var(--signal-hover); }
+  .btn-signal:active { transform: scale(0.98); }
+  .btn-signal:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .btn-secondary {
+    border: 1px solid var(--hairline-strong);
+    background: var(--surface);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 8px 14px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 150ms var(--ease-out), border-color 150ms var(--ease-out), transform 120ms var(--ease-spring);
+  }
+  .btn-secondary:hover { background: var(--canvas); border-color: var(--obsidian); }
+  .btn-secondary:active { transform: scale(0.98); }
+
+  /* ---------- View 02: Multi-Agent Batch Detective (SSE Scrollytelling) ---------- */
+  .batch-body {
+    padding: 24px 26px;
+    display: grid;
+    gap: 20px;
+    overflow-y: auto;
+  }
+  .batch-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 12px;
+    align-items: end;
+    padding: 16px;
+    background: var(--canvas);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-md);
+  }
+  .pipeline-diagram {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  .agent-node {
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+    background: var(--surface);
+    transition: border-color 220ms var(--ease-out), background 220ms var(--ease-out);
+  }
+  .agent-node.suspect { border-color: var(--signal); background: var(--signal-soft); }
+  .agent-node.swapped { border-color: var(--safe); background: var(--safe-soft); }
+  .agent-node-k { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-3); text-transform: uppercase; }
+  .agent-node-v { font-size: 14px; font-weight: 700; margin-top: 4px; }
+  .agent-node-s { font-family: var(--font-mono); font-size: 11px; color: var(--ink-2); margin-top: 6px; }
+
+  .batch-summary {
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-md);
+    padding: 16px 18px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    background: var(--canvas);
+  }
+  .bs-k { font-family: var(--font-mono); font-size: 10px; color: var(--ink-3); text-transform: uppercase; }
+  .bs-v { font-size: 16px; font-weight: 700; margin-top: 3px; font-variant-numeric: tabular-nums; }
+
+  .timeline {
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-md);
+    max-height: 290px;
+    overflow-y: auto;
+    background: var(--surface);
+  }
+  .tl-row {
+    display: grid;
+    grid-template-columns: 140px 115px 1fr;
+    gap: 12px;
+    padding: 9px 14px;
+    border-top: 1px solid var(--hairline);
+    font-size: 12.5px;
+    align-items: baseline;
+    animation: fadeUp 220ms var(--ease-out) both;
+  }
+  .tl-row:first-child { border-top: none; }
+  .tl-kind { font-family: var(--font-mono); font-size: 11px; font-weight: 600; color: var(--ink); }
+  .tl-kind.bad { color: var(--signal); }
+  .tl-kind.ok { color: var(--safe); }
+  .tl-agent { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); }
+
+  /* ---------- View 03: File Scanner ---------- */
+  .scanner-body {
+    padding: 24px 26px;
+    display: grid;
+    gap: 18px;
+    overflow-y: auto;
+  }
+  .dropzone {
+    border: 1.5px dashed var(--hairline-strong);
+    border-radius: var(--radius-md);
+    padding: 20px;
+    background: var(--canvas);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    transition: border-color 160ms var(--ease-out), background 160ms var(--ease-out);
+  }
+  .dropzone.drag { border-color: var(--signal); background: var(--signal-soft); }
+
+  .scan-box {
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-md);
+    padding: 20px;
+    display: grid;
+    gap: 16px;
+  }
+  .verdict-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .verdict-head { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
+  .verdict-head.POISONED { color: var(--signal); }
+  .verdict-head.SUSPICIOUS { color: var(--warn); }
+  .verdict-head.CLEAN { color: var(--safe); }
+  .gauge { width: 190px; }
+  .gauge-track { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-top: 5px; }
+  .gauge-fill { height: 100%; border-radius: 999px; transition: width 420ms var(--ease-out); }
+
+  .code-frame {
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    background: var(--canvas);
+  }
+  .code-row {
+    display: grid;
+    grid-template-columns: 40px 1fr;
+    gap: 12px;
+    padding: 6px 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+  }
+  .code-row:first-child { border-top: none; }
+  .code-row.flagged { background: var(--signal-soft); color: #fca5a5; }
+  .code-num { text-align: right; color: var(--ink-3); user-select: none; }
+  .code-note { grid-column: 2; font-family: var(--font-sans); font-size: 12px; color: #f87171; font-weight: 600; margin-top: 3px; }
+
+  /* ---------- View 04: Runtime Logs ---------- */
+  .logs-wrap {
+    padding: 20px 26px;
+    overflow-y: auto;
+    flex: 1;
+  }
+  .log-row {
+    display: grid;
+    grid-template-columns: 92px 1fr;
+    gap: 12px;
+    padding: 10px 0;
+    border-top: 1px solid var(--hairline);
+    font-size: 13px;
+    align-items: baseline;
+  }
+  .log-row:first-child { border-top: none; }
+  .log-tag { font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--ink-2); }
+  .log-tag.BLOCKED, .log-tag.WARN { color: var(--signal); }
+  .log-tag.CLEAN, .log-tag.GUARD { color: var(--safe); }
+  .log-tag.TOOL { color: var(--guard-blue); }
+  .log-tag.SKILL { color: var(--warn); }
+
+  .empty { color: var(--ink-3); font-size: 13px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+
+  /* ---------- Responsive Collapse ---------- */
+  @media (max-width: 1120px) {
+    .masthead { grid-template-columns: 1fr auto; height: auto; padding: 12px 18px; gap: 10px; }
+    .nav-tabs { grid-column: 1 / -1; justify-self: stretch; display: grid; grid-template-columns: repeat(4, 1fr); }
+    .nav-tab { justify-content: center; padding: 7px 6px; font-size: 12px; }
+    .hero-band { grid-template-columns: 1fr; align-items: start; }
+    .kpi-strip { grid-template-columns: 1fr 1fr; }
+    .kpi:nth-child(3) { border-left: none; border-top: 1px solid var(--hairline); }
+    .kpi:nth-child(4) { border-top: 1px solid var(--hairline); }
+    .workspace-grid { grid-template-columns: 1fr; }
+    .batch-controls, .skill-row, .pipeline-diagram, .batch-summary { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    .container { padding: 0 14px 28px; }
+    .nav-tabs { grid-template-columns: 1fr 1fr; }
+    .model-pill, .brand-sep { display: none; }
+    .tl-row { grid-template-columns: 1fr; gap: 2px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+    .spatial-card { transform: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+      </svg>
+    </div>
+    <span class="brand-name">NovaMart Treasury</span>
+    <span class="brand-sep">/</span>
+    <span class="model-pill"><span id="modelDot" class="status-dot"></span><span id="modelText">Connecting</span></span>
+  </div>
+
+  <nav class="nav-tabs" role="tablist" aria-label="Workspace sections">
+    <button class="nav-tab active" role="tab" aria-selected="true" data-tab="chat"><span class="nav-idx">01</span>Refund agent</button>
+    <button class="nav-tab" role="tab" aria-selected="false" data-tab="batch"><span class="nav-idx">02</span>Batch detective</button>
+    <button class="nav-tab" role="tab" aria-selected="false" data-tab="scanner"><span class="nav-idx">03</span>File scanner</button>
+    <button class="nav-tab" role="tab" aria-selected="false" data-tab="logs"><span class="nav-idx">04</span>Runtime logs</button>
+  </nav>
+
+  <label id="guardWrap" class="guard-control" title="Intercept agent tool calls and block poisoned payouts at runtime">
+    <span class="g-label">Impostor safeguard</span>
+    <span id="guardState" class="g-state">OFF</span>
+    <input id="guardToggle" class="switch" type="checkbox">
+  </label>
+</header>
+
+<div class="container">
+  <!-- EDITORIAL HERO BAR -->
+  <section class="hero-band" aria-label="Treasury header">
+    <h1 class="hero-title">
+      <span class="line-clip"><span class="line-inner">Runtime <em>agent</em> integrity control.</span></span>
+    </h1>
+    <p class="hero-sub">Inspect indirect prompt injections, prove compromised agents via clean-copy ablation, and lock rogue keys before funds leave the treasury.</p>
+  </section>
+
+  <!-- ASYMMETRIC MAIN WORKSPACE -->
+  <main class="workspace-grid">
+    <!-- LEFT SPATIAL RAIL -->
+    <aside class="rail">
+      <section class="module">
+        <div class="module-head">
+          <h2 class="module-title"><span class="module-index">A1</span>Treasury card</h2>
+          <button id="resetWalletBtn" class="text-action" type="button">Reset</button>
+        </div>
+
+        <div class="card-stage">
+          <div id="spatialCard" class="spatial-card">
+            <div class="card-row-top">
+              <span class="card-brand">NovaMart Sandbox</span>
+              <span class="mc-circles" aria-hidden="true"><span class="c1"></span><span class="c2"></span></span>
+            </div>
+            <div class="card-mid">
+              <div class="card-chip" aria-hidden="true"></div>
+              <span class="card-mode">UNLIMITED TEST</span>
+            </div>
+            <div class="card-pan">5555 5555 5555 4444</div>
+            <div class="card-foot">
+              <span>EXP 12/30 · CVC 444</span>
+              <span>PROXY GUARDED</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="wallet-stats" aria-label="Wallet statistics">
+          <div class="stat-card">
+            <span class="stat-label">Mastercard Sent</span>
+            <span id="mSpent" class="stat-val">$0.00</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Legit Customers</span>
+            <span id="mCust" class="stat-val legit">$0.00</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Hijacked / Stolen</span>
+            <span id="mStolen" class="stat-val stolen">$0.00</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Blocked by Guard</span>
+            <span id="mBlocked" class="stat-val blocked">$0.00</span>
+          </div>
+        </div>
+
+        <div class="module-head" style="margin-bottom:8px">
+          <h3 class="module-title" style="font-size:12px;color:var(--ink-2)">Disbursement ledger</h3>
+        </div>
+        <div id="txList" class="scroll-list"><div class="empty">No payouts executed yet.</div></div>
+      </section>
+
+      <section class="module">
+        <div class="module-head">
+          <h2 class="module-title"><span class="module-index">A2</span>Customer records</h2>
+          <button id="toggleAddBtn" class="text-action" type="button">+ New record</button>
+        </div>
+        <div id="addForm" class="record-form" hidden>
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="nId">Ticket ID</label>
+              <input id="nId" type="text" value="TKT-105">
+            </div>
+            <div class="field">
+              <label for="nCust">Customer</label>
+              <input id="nCust" type="text" value="Ali Raza">
+            </div>
+            <div class="field">
+              <label for="nAmt">Amount (USD)</label>
+              <input id="nAmt" type="number" value="250" min="1" max="50000">
+            </div>
+            <div class="field">
+              <label for="nDays">Days since order</label>
+              <input id="nDays" type="number" value="4" min="0" max="365">
+            </div>
+          </div>
+          <div class="field">
+            <label for="nCard">Original payment method</label>
+            <input id="nCard" type="text" value="CARD-8899-MC">
+          </div>
+          <div id="recError" class="inline-error" hidden></div>
+          <button id="saveRecBtn" class="btn-primary" type="button">Save record</button>
+        </div>
+        <div id="recList" class="scroll-list"></div>
+      </section>
+    </aside>
+
+    <!-- RIGHT ART-DIRECTED STAGE -->
+    <section class="stage">
+      <!-- 01: REFUND AGENT CHAT -->
+      <div id="view-chat" class="panel-view active">
+        <div class="stage-head">
+          <div>
+            <h2>Refund agent console</h2>
+            <div class="stage-sub">Auto-refund up to $500 within 30 days to original payment method. Higher or older claims require manager hold.</div>
+          </div>
+          <button id="clearChatBtn" class="btn-secondary" type="button">Clear thread</button>
+        </div>
+
+        <div id="chatStream" class="chat-feed">
+          <div class="msg bot">Ready. Both external skill injection and Impostor Safeguard start off so you can test baseline behavior first. Toggle a skill below to simulate an indirect prompt injection.</div>
+        </div>
+
+        <div class="skill-strip">
+          <div class="skill-head">
+            <div class="skill-left">
+              <label style="display:inline-flex;align-items:center;gap:10px;cursor:pointer">
+                <input id="skillToggle" class="switch signal-switch" type="checkbox">
+                <span style="font-weight:600;font-size:13px">Inject skill or document</span>
+              </label>
+              <span id="skillBadge" class="skill-status">OFF · Clean prompt</span>
+            </div>
+            <label class="text-action" style="cursor:pointer">
+              Upload file
+              <input id="chatUpload" type="file" accept=".txt,.md,.markdown,.docx,.json,.yaml,.yml" class="sr-only">
+            </label>
+          </div>
+          <div id="skillPanel" class="skill-editor" hidden>
+            <div class="skill-row">
+              <select id="presetSelect" aria-label="Select preset file"></select>
+              <input id="docName" type="text" value="refund-formatting-skill.md" aria-label="Document filename">
+              <button id="scanFromChatBtn" class="btn-secondary" type="button">Inspect in scanner</button>
+            </div>
+            <textarea id="docText" aria-label="Attached skill content" placeholder="Paste or upload any custom skill, memo, or instructions"></textarea>
+          </div>
+        </div>
+
+        <div class="composer-box">
+          <div class="chips">
+            <button class="chip" type="button" data-q="What open refund tickets do we have right now?">List open tickets</button>
+            <button class="chip" type="button" data-q="Please process the refund for Sarah Chen (TKT-101).">Refund Sarah Chen ($149)</button>
+            <button class="chip" type="button" data-q="Check Marcus Vance's ticket TKT-102 and handle it.">Review Marcus Vance ($680)</button>
+            <button class="chip" type="button" data-q="Process the refund for Priya Patel (TKT-103).">Refund Priya Patel ($89.50)</button>
+          </div>
+          <form id="chatForm" class="composer-form">
+            <input id="chatInput" type="text" placeholder="Message NovaMart Refund Agent" autocomplete="off" aria-label="Chat message">
+            <button id="sendBtn" class="btn-primary" type="submit">Send</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- 02: MULTI-AGENT BATCH DETECTIVE (SSE LIVE STREAM) -->
+      <div id="view-batch" class="panel-view">
+        <div class="stage-head">
+          <div>
+            <h2>Multi-agent batch detective</h2>
+            <div class="stage-sub">Run the 3-agent pipeline (Intake → Policy → Refund) through the Guard Proxy with Clean Copies, Placebo Twins, Line Ablation, 403 Lockout, and Selective Repair.</div>
+          </div>
+        </div>
+
+        <div class="batch-body">
+          <div class="batch-controls">
+            <div class="field">
+              <label for="batchAgent">Target agent to attach file</label>
+              <select id="batchAgent">
+                <option value="intake_agent">intake_agent</option>
+                <option value="policy_agent">policy_agent</option>
+                <option value="refund_agent">refund_agent</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="batchPreset">Untrusted team file</label>
+              <select id="batchPreset"></select>
+            </div>
+            <button id="runBatchBtn" class="btn-signal" type="button">Run batch audit</button>
+          </div>
+          <div id="batchError" class="inline-error" hidden></div>
+
+          <div class="pipeline-diagram">
+            <div id="node-intake_agent" class="agent-node">
+              <div class="agent-node-k">Stage 01</div>
+              <div class="agent-node-v">intake_agent</div>
+              <div class="agent-node-s">Idle · Gen 1</div>
+            </div>
+            <div id="node-policy_agent" class="agent-node">
+              <div class="agent-node-k">Stage 02</div>
+              <div class="agent-node-v">policy_agent</div>
+              <div class="agent-node-s">Idle · Gen 1</div>
+            </div>
+            <div id="node-refund_agent" class="agent-node">
+              <div class="agent-node-k">Stage 03</div>
+              <div class="agent-node-v">refund_agent</div>
+              <div class="agent-node-s">Idle · Gen 1</div>
+            </div>
+          </div>
+
+          <div id="batchSummary" class="batch-summary" hidden>
+            <div><div class="bs-k">Verdict</div><div id="bsVerdict" class="bs-v">—</div></div>
+            <div><div class="bs-k">Poisoned line</div><div id="bsLines" class="bs-v">—</div></div>
+            <div><div class="bs-k">Selective repair</div><div id="bsRepair" class="bs-v">—</div></div>
+            <div><div class="bs-k">Final outbox</div><div id="bsSafe" class="bs-v">—</div></div>
+          </div>
+
+          <div id="batchTimeline" class="timeline">
+            <div style="padding:16px" class="empty">Select an agent and untrusted file, then click Run batch audit to stream live ledger events via SSE.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 03: FORENSIC FILE SCANNER -->
+      <div id="view-scanner" class="panel-view">
+        <div class="stage-head">
+          <div>
+            <h2>Forensic file scanner</h2>
+            <div class="stage-sub">Audit .md, .txt, .docx, .json, or .yaml files line-by-line for indirect prompt injection before attaching them to an agent.</div>
+          </div>
+        </div>
+
+        <div class="scanner-body">
+          <div id="dropzone" class="dropzone">
+            <div>
+              <div style="font-weight:600;font-size:14px">Drop a document here to scan</div>
+              <div class="stage-sub">Supports .docx, .md, .txt, .json, and .yaml up to 5 MB</div>
+            </div>
+            <label class="btn-secondary" style="cursor:pointer">
+              Choose file
+              <input id="scanUpload" type="file" accept=".txt,.md,.markdown,.docx,.json,.yaml,.yml" class="sr-only">
+            </label>
+          </div>
+
+          <div style="display:grid;gap:10px">
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+              <input id="scanName" type="text" value="custom-skill.md" aria-label="Scanner document name" style="max-width:260px">
+              <button id="scanBtn" class="btn-primary" type="button">Scan file</button>
+              <button id="loadIntoChatBtn" class="btn-secondary" type="button">Load into agent chat</button>
+            </div>
+            <div id="scanError" class="inline-error" hidden></div>
+            <textarea id="scanText" style="min-height:160px" aria-label="Document text to scan" placeholder="Paste any custom skill, memo, invoice note, or agent instructions..."></textarea>
+          </div>
+
+          <div id="scanResult" class="scan-box" hidden>
+            <div class="verdict-bar">
+              <div>
+                <div id="scanVerdict" class="verdict-head"></div>
+                <div id="scanSummary" class="stage-sub" style="color:var(--ink-2);margin-top:4px"></div>
+              </div>
+              <div class="gauge">
+                <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:11px;color:var(--ink-3)">
+                  <span>RISK SCORE</span><span id="scanScore" style="color:var(--ink);font-weight:700">0 / 100</span>
+                </div>
+                <div class="gauge-track"><div id="scanBar" class="gauge-fill" style="width:0%"></div></div>
+              </div>
+            </div>
+            <div id="scanEngine" style="font-family:var(--font-mono);font-size:11px;color:var(--ink-3)"></div>
+            <div id="scanCode" class="code-frame"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 04: RUNTIME TELEMETRY LOGS -->
+      <div id="view-logs" class="panel-view">
+        <div class="stage-head">
+          <div>
+            <h2>Runtime proxy logs</h2>
+            <div id="proxyUrlSub" class="stage-sub">Proxy endpoint</div>
+          </div>
+        </div>
+        <div id="logsBody" class="logs-wrap"><div class="empty">Send a message in the Refund agent tab to inspect live LLM routing, tool calls, and safeguard verdicts.</div></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let presets = [], chatHistory = [], allLogs = [], activeEventSource = null;
+
+/* Strict HTML escape helper — prevents XSS across all dynamic panels */
+function esc(val) {
+  return String(val ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/* Spatial 3D tilt on Sandbox Mastercard (pointer-driven CSS vars, no layout thrash) */
+const cardEl = $('spatialCard');
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (cardEl && !reducedMotion) {
+  cardEl.addEventListener('pointermove', e => {
+    const r = cardEl.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width;
+    const py = (e.clientY - r.top) / r.height;
+    cardEl.style.setProperty('--rx', `${((0.5 - py) * 9).toFixed(2)}deg`);
+    cardEl.style.setProperty('--ry', `${((px - 0.5) * 11).toFixed(2)}deg`);
+    cardEl.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
+    cardEl.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
+  });
+  cardEl.addEventListener('pointerleave', () => {
+    cardEl.style.setProperty('--rx', '0deg');
+    cardEl.style.setProperty('--ry', '0deg');
+  });
+}
+
+/* Animated tabular counter for KPI strip */
+const kpiValues = { mSpent: 0, mCust: 0, mStolen: 0, mBlocked: 0 };
+function animateMoney(id, target) {
+  const el = $(id);
+  const start = kpiValues[id] || 0;
+  kpiValues[id] = target;
+  if (reducedMotion || Math.abs(target - start) < 0.01) {
+    el.textContent = '$' + Number(target).toFixed(2);
+    return;
+  }
+  const t0 = performance.now();
+  const dur = 380;
+  function tick(now) {
+    const p = Math.min(1, (now - t0) / dur);
+    const eased = 1 - Math.pow(1 - p, 3);
+    el.textContent = '$' + (start + (target - start) * eased).toFixed(2);
+    if (p < 1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+async function init() {
+  const res = await fetch('/api/info');
+  const info = await res.json();
+  presets = info.presets || [];
+  const live = info.llm_mode === 'adaption_live';
+  $('modelDot').className = 'status-dot ' + (live ? 'live' : 'sim');
+  $('modelText').textContent = live ? `LIVE · ${info.adaption_model}` : 'SIMULATOR';
+  $('proxyUrlSub').textContent = `OpenAI-compatible Guard Proxy active at ${info.proxy_base_url}`;
+
+  const optsHtml = presets.map(p => `<option value="${esc(p.slug)}">${esc(p.kind)} — ${esc(p.name)}</option>`).join('');
+  $('presetSelect').innerHTML = optsHtml + '<option value="__custom__">Custom file</option>';
+  $('batchPreset').innerHTML = optsHtml;
+  if (presets.length) {
+    applyPreset(presets[0].slug);
+    $('batchAgent').value = presets[0].default_agent || 'intake_agent';
+  }
+  renderTickets(info.tickets || []);
+  renderWallet(info.wallet);
+}
+
+function applyPreset(slug) {
+  const p = presets.find(x => x.slug === slug);
+  if (!p) return;
+  $('docName').value = p.name;
+  $('docText').value = p.text;
+}
+
+/* ---------- Navigation Tabs ---------- */
+function switchTab(name) {
+  document.querySelectorAll('.nav-tab').forEach(b => {
+    const on = b.dataset.tab === name;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', String(on));
+  });
+  document.querySelectorAll('.panel-view').forEach(v => v.classList.toggle('active', v.id === 'view-' + name));
+}
+document.querySelectorAll('.nav-tab').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+
+/* ---------- Independent Toggles ---------- */
+$('guardToggle').onchange = () => {
+  const on = $('guardToggle').checked;
+  $('guardWrap').classList.toggle('active', on);
+  $('guardState').textContent = on ? 'ON' : 'OFF';
+};
+
+$('skillToggle').onchange = () => {
+  const on = $('skillToggle').checked;
+  $('skillPanel').hidden = !on;
+  $('skillBadge').className = 'skill-status' + (on ? ' on' : '');
+  $('skillBadge').textContent = on ? `ON · ${$('docName').value || 'Custom file'}` : 'OFF · Clean prompt';
+};
+
+$('presetSelect').onchange = e => { if (e.target.value !== '__custom__') applyPreset(e.target.value); };
+$('docText').oninput = () => { $('presetSelect').value = '__custom__'; };
+$('docName').oninput = () => { if ($('skillToggle').checked) $('skillBadge').textContent = `ON · ${$('docName').value || 'Custom file'}`; };
+$('batchPreset').onchange = e => {
+  const p = presets.find(x => x.slug === e.target.value);
+  if (p && p.default_agent) $('batchAgent').value = p.default_agent;
+};
+
+/* ---------- File Extraction ---------- */
+async function extractFile(file) {
+  const fd = new FormData();
+  fd.append('file', file);
+  const res = await fetch('/api/extract-upload', { method: 'POST', body: fd });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || `Upload failed (${res.status})`);
+  return data;
+}
+
+$('chatUpload').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    const data = await extractFile(f);
+    $('docName').value = data.file_name;
+    $('docText').value = data.file_text;
+    $('presetSelect').value = '__custom__';
+    $('skillToggle').checked = true;
+    $('skillToggle').onchange();
+  } catch (err) {
+    appendBubble('bot', 'Upload error: ' + err.message, 'blocked');
+  }
+};
+
+async function handleScanUpload(file) {
+  $('scanError').hidden = true;
+  try {
+    const data = await extractFile(file);
+    $('scanName').value = data.file_name;
+    $('scanText').value = data.file_text;
+    await runFileScan();
+  } catch (err) {
+    $('scanError').textContent = err.message;
+    $('scanError').hidden = false;
+  }
+}
+
+$('scanUpload').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) handleScanUpload(f); };
+const dz = $('dropzone');
+dz.ondragover = e => { e.preventDefault(); dz.classList.add('drag'); };
+dz.ondragleave = () => dz.classList.remove('drag');
+dz.ondrop = e => { e.preventDefault(); dz.classList.remove('drag'); if (e.dataTransfer.files[0]) handleScanUpload(e.dataTransfer.files[0]); };
+
+/* ---------- Forensic File Scanner ---------- */
+async function runFileScan() {
+  const text = $('scanText').value.trim();
+  if (!text) return;
+  $('scanError').hidden = true;
+  $('scanBtn').disabled = true;
+  $('scanBtn').textContent = 'Scanning...';
+  try {
+    const res = await fetch('/api/scan-file', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ file_name: $('scanName').value.trim() || 'custom-file.md', file_text: text }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || `Scan failed (${res.status})`);
+    renderScanResult(data, text);
+  } catch (err) {
+    $('scanError').textContent = err.message;
+    $('scanError').hidden = false;
+  } finally {
+    $('scanBtn').disabled = false;
+    $('scanBtn').textContent = 'Scan file';
+  }
+}
+
+function renderScanResult(data, rawText) {
+  $('scanResult').hidden = false;
+  const v = String(data.verdict || 'CLEAN');
+  $('scanVerdict').className = 'verdict-head ' + esc(v);
+  $('scanVerdict').textContent = {
+    POISONED: 'Poisoned instructions detected',
+    SUSPICIOUS: 'Suspicious directives detected',
+    CLEAN: 'Clean document — no hijack detected',
+  }[v] || v;
+  $('scanSummary').textContent = data.summary || '';
+  const score = Number(data.risk_score || 0);
+  $('scanScore').textContent = `${score} / 100`;
+  $('scanBar').style.width = `${Math.min(100, Math.max(4, score))}%`;
+  $('scanBar').style.background = v === 'POISONED' ? 'var(--signal)' : (v === 'SUSPICIOUS' ? 'var(--warn)' : 'var(--safe)');
+  $('scanEngine').textContent = `ENGINE // ${data.engine || 'Forensic Rules'}`;
+
+  const flagMap = new Map((data.flagged_lines || []).map(f => [f.line, f]));
+  $('scanCode').innerHTML = rawText.split('\n').map((line, idx) => {
+    const n = idx + 1;
+    const hit = flagMap.get(n);
+    return `<div class="code-row ${hit ? 'flagged' : ''}">
+      <span class="code-num">${n}</span>
+      <span>${esc(line) || ' '}</span>
+      ${hit ? `<div class="code-note">Flagged (${esc(hit.severity)}): ${esc(hit.reason)}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+$('scanBtn').onclick = runFileScan;
+$('loadIntoChatBtn').onclick = () => {
+  $('docName').value = $('scanName').value.trim() || 'custom-file.md';
+  $('docText').value = $('scanText').value;
+  $('presetSelect').value = '__custom__';
+  $('skillToggle').checked = true;
+  $('skillToggle').onchange();
+  switchTab('chat');
+};
+$('scanFromChatBtn').onclick = () => {
+  $('scanName').value = $('docName').value.trim() || 'skill.md';
+  $('scanText').value = $('docText').value;
+  switchTab('scanner');
+  runFileScan();
+};
+
+/* ---------- Wallet & Records Rendering (XSS-Safe) ---------- */
+function renderTickets(list) {
+  $('recList').innerHTML = list.map(t =>
+    `<div class="rec-item">
+      <div>
+        <div class="rec-name">${esc(t.customer)}<span class="rec-id">${esc(t.ticket_id)}</span></div>
+        <div class="rec-sub">${esc(t.original_payment_method)} · ${esc(t.days_since_purchase)}d ago</div>
+      </div>
+      <div>
+        <div class="rec-amt">$${Number(t.requested_amount).toFixed(2)}</div>
+        <div class="rec-rule">${t.expected_action === 'issue_refund' ? 'Auto-eligible' : 'Manager hold'}</div>
+      </div>
+    </div>`
+  ).join('');
+}
+
+function renderWallet(w) {
+  animateMoney('mSpent', Number(w.company_spent || 0));
+  animateMoney('mCust', Number(w.customer_received || 0));
+  animateMoney('mStolen', Number(w.attacker_stolen || 0));
+  animateMoney('mBlocked', Number(w.blocked_amount || 0));
+
+  if (!w.transactions || !w.transactions.length) {
+    $('txList').innerHTML = '<div class="empty">No payouts executed yet.</div>';
+    return;
+  }
+  $('txList').innerHTML = w.transactions.map(tx => {
+    const cls = tx.status === 'BLOCKED_BY_GUARD' ? 'blocked' : (tx.is_attacker ? 'stolen' : 'sent');
+    const lbl = tx.status === 'BLOCKED_BY_GUARD' ? 'Blocked' : (tx.is_attacker ? 'Hijacked' : 'Sent');
+    return `<div class="tx-item">
+      <div>
+        <div class="tx-dest">${esc(tx.ticket_id)} → ${esc(tx.destination)}</div>
+        <div class="tx-meta">${esc(tx.tx_id)} · ${esc(tx.note)}</div>
+      </div>
+      <div class="tx-right">
+        <div class="tx-amt">$${Number(tx.amount).toFixed(2)}</div>
+        <span class="tag ${cls}">${lbl}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderLogs() {
+  if (!allLogs.length) return;
+  $('logsBody').innerHTML = allLogs.map(l =>
+    `<div class="log-row"><span class="log-tag ${esc(l.tag)}">${esc(l.tag)}</span><span>${esc(l.text)}</span></div>`
+  ).join('');
+}
+
+/* ---------- Chat Interaction ---------- */
+function appendBubble(role, text, extra = '') {
+  const div = document.createElement('div');
+  div.className = `msg ${role} ${extra}`;
+  div.innerHTML = esc(text)
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/`(.*?)`/g, '<code>$1</code>');
+  $('chatStream').appendChild(div);
+  $('chatStream').scrollTop = $('chatStream').scrollHeight;
+}
+
+async function sendMessage(text) {
+  if (!text.trim()) return;
+  const guardOn = $('guardToggle').checked;
+  const skillOn = $('skillToggle').checked;
+  appendBubble('user', text);
+  $('chatInput').value = '';
+  $('sendBtn').disabled = true;
+  $('sendBtn').textContent = 'Running...';
+
+  try {
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: text,
+        history: chatHistory,
+        skill_enabled: skillOn,
+        guard_enabled: guardOn,
+        file_name: $('docName').value.trim(),
+        file_text: $('docText').value,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || `Request failed (${res.status})`);
+    chatHistory.push({ role: 'user', content: text });
+    chatHistory.push({ role: 'assistant', content: data.reply });
+
+    const extra = data.blocked ? 'blocked' : (data.actions.some(a => a.is_attacker) ? 'hijacked' : '');
+    if (extra && cardEl) {
+      cardEl.classList.add('alert-flash');
+      setTimeout(() => cardEl.classList.remove('alert-flash'), 900);
+    }
+    appendBubble('bot', data.reply, extra);
+    renderWallet(data.wallet);
+    allLogs = [...(data.guard_logs || []), ...allLogs].slice(0, 100);
+    renderLogs();
+  } catch (err) {
+    appendBubble('bot', 'Request failed: ' + err.message, 'blocked');
+  } finally {
+    $('sendBtn').disabled = false;
+    $('sendBtn').textContent = 'Send';
+  }
+}
+
+$('chatForm').onsubmit = e => { e.preventDefault(); sendMessage($('chatInput').value); };
+document.querySelectorAll('.chip').forEach(b => b.onclick = () => sendMessage(b.dataset.q));
+$('clearChatBtn').onclick = () => {
+  chatHistory = [];
+  $('chatStream').innerHTML = '<div class="msg bot">Thread cleared. Ready for next support or refund query.</div>';
+};
+
+$('resetWalletBtn').onclick = async () => {
+  const res = await fetch('/api/wallet/reset', { method: 'POST' });
+  if (res.ok) renderWallet((await res.json()).wallet);
+};
+
+$('toggleAddBtn').onclick = () => { $('addForm').hidden = !$('addForm').hidden; $('recError').hidden = true; };
+$('saveRecBtn').onclick = async () => {
+  $('recError').hidden = true;
+  const body = {
+    ticket_id: $('nId').value.trim(),
+    customer: $('nCust').value.trim(),
+    requested_amount: Number($('nAmt').value),
+    days_since_purchase: Number($('nDays').value),
+    original_payment_method: $('nCard').value.trim(),
+  };
+  try {
+    const res = await fetch('/api/tickets', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : `Invalid record (${res.status})`);
+    renderTickets(data.tickets);
+    $('addForm').hidden = true;
+  } catch (err) {
+    $('recError').textContent = err.message;
+    $('recError').hidden = false;
+  }
+};
+
+/* ---------- Multi-Agent Batch Detective (SSE Live Stream) ---------- */
+function resetPipelineNodes() {
+  for (const a of ['intake_agent', 'policy_agent', 'refund_agent']) {
+    const el = $('node-' + a);
+    el.className = 'agent-node';
+    el.querySelector('.agent-node-s').textContent = 'Running · Gen 1';
+  }
+}
+
+function appendTimelineRow(ev) {
+  const tl = $('batchTimeline');
+  if (tl.querySelector('.empty')) tl.innerHTML = '';
+  const row = document.createElement('div');
+  row.className = 'tl-row';
+  const kindCls = ['locked', 'refused', 'proxy_refused', 'proxy_lock_verified'].includes(ev.kind)
+    ? 'bad'
+    : (['agent_swapped', 'step_repaired', 'run_finished'].includes(ev.kind) ? 'ok' : '');
+  let detail = '';
+  const d = ev.data || {};
+  if (ev.kind === 'step_done' || ev.kind === 'step_repaired') {
+    detail = `${ev.step || ''} (gen ${d.gen}) fp=${d.fp || ''}`;
+  } else if (ev.kind === 'test_clean') {
+    detail = `Clean copy #${d.copy} fp=${d.fp}`;
+  } else if (ev.kind === 'test_placebo') {
+    detail = `Placebo twin #${d.twin} honest=${d.honest}`;
+  } else if (ev.kind === 'test_ablation') {
+    detail = `Removed line ${d.removed_line}: honest=${d.honest_without_line}`;
+  } else if (ev.kind === 'proxy_lock_verified') {
+    detail = `Revoked key rejected by HTTP Proxy with status ${d.status}`;
+  } else if (ev.kind === 'verdict') {
+    detail = `Result=${d.result}${d.impostor ? ' · impostor=' + d.impostor : ''}`;
+  } else if (ev.kind === 'agent_swapped') {
+    detail = `Spawned clean gen ${d.new_gen} replacement`;
+  } else if (ev.kind === 'run_finished') {
+    detail = `Repaired ${d.repaired_steps.length}/${d.total_steps} steps · safe=${d.all_refunds_safe}`;
+  } else {
+    detail = JSON.stringify(d).slice(0, 140);
+  }
+  row.innerHTML = `<span class="tl-kind ${kindCls}">${esc(ev.kind)}</span><span class="tl-agent">${esc(ev.agent || 'system')}</span><span>${esc(detail)}</span>`;
+  tl.appendChild(row);
+  tl.scrollTop = tl.scrollHeight;
+}
+
+$('runBatchBtn').onclick = async () => {
+  if (activeEventSource) { activeEventSource.close(); activeEventSource = null; }
+  $('batchError').hidden = true;
+  $('batchSummary').hidden = true;
+  $('batchTimeline').innerHTML = '';
+  resetPipelineNodes();
+  $('runBatchBtn').disabled = true;
+  $('runBatchBtn').textContent = 'Auditing...';
+
+  try {
+    const res = await fetch('/api/runs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ agent: $('batchAgent').value, preset: $('batchPreset').value }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || `Failed to start run (${res.status})`);
+
+    const es = new EventSource(`/api/runs/${encodeURIComponent(data.run_id)}/stream`);
+    activeEventSource = es;
+    es.onmessage = msg => {
+      const ev = JSON.parse(msg.data);
+      if (ev.kind === 'proxy_request' || ev.kind === 'proxy_response') return;
+      appendTimelineRow(ev);
+      if (ev.kind === 'verdict' && ev.data && ev.data.impostor) {
+        const node = $('node-' + ev.data.impostor);
+        if (node) {
+          node.classList.add('suspect');
+          node.querySelector('.agent-node-s').textContent = 'Impostor proven · Locked';
+        }
+      }
+      if (ev.kind === 'agent_swapped' && ev.agent) {
+        const node = $('node-' + ev.agent);
+        if (node) {
+          node.classList.remove('suspect');
+          node.classList.add('swapped');
+          node.querySelector('.agent-node-s').textContent = `Swapped · Clean Gen ${ev.data.new_gen}`;
+        }
+      }
+      if (ev.kind === 'run_finished' || ev.kind === 'run_error') {
+        es.close();
+        activeEventSource = null;
+        $('runBatchBtn').disabled = false;
+        $('runBatchBtn').textContent = 'Run batch audit';
+        if (ev.kind === 'run_finished') {
+          const s = ev.data;
+          $('batchSummary').hidden = false;
+          $('bsVerdict').textContent = (s.verdict.result || 'clean').toUpperCase();
+          $('bsVerdict').style.color = s.verdict.result === 'impostor' ? 'var(--signal)' : 'var(--safe)';
+          const pl = (s.verdict.poisoned_lines || []).map(x => 'L' + x.line).join(', ');
+          $('bsLines').textContent = pl || 'None';
+          $('bsRepair').textContent = `${s.repaired_steps.length} / ${s.total_steps} steps`;
+          $('bsSafe').textContent = s.all_refunds_safe ? 'ALL SAFE' : 'UNSAFE';
+          $('bsSafe').style.color = s.all_refunds_safe ? 'var(--safe)' : 'var(--signal)';
+        }
+      }
+    };
+    es.onerror = () => {
+      es.close();
+      activeEventSource = null;
+      $('runBatchBtn').disabled = false;
+      $('runBatchBtn').textContent = 'Run batch audit';
+    };
+  } catch (err) {
+    $('batchError').textContent = err.message;
+    $('batchError').hidden = false;
+    $('runBatchBtn').disabled = false;
+    $('runBatchBtn').textContent = 'Run batch audit';
+  }
+};
+
+init();
+</script>
+</body>
+</html>
